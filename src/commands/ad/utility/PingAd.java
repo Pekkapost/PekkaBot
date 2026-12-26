@@ -2,6 +2,9 @@ package commands.ad.utility;
 
 import manager.SQLManager;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Parses an ad-result shorthand string and persists it to the Ad table.
  *
@@ -27,16 +30,25 @@ public class PingAd {
         return message.replaceAll("[0\\s]", "");
     }
 
-    /** Records each ad in {@code ads}, as returned by {@link #parse}. */
+    /** Records the ads from {@link #parse} and returns them as text; null if they couldn't be saved. */
     public static String check(String id, String ads) {
-        String output = "";
+        Map<String, Integer> amounts = new HashMap<>();
+        StringBuilder output = new StringBuilder();
         for (char c : ads.toCharArray()) {
-            if (c == '5') { SQLManager.updateAd(id, "CS5");    output += "5 ";  }
-            if (c == '1') { SQLManager.updateAd(id, "CS10");   output += "10 "; }
-            if (c == '2') { SQLManager.updateAd(id, "CS20");   output += "20 "; }
-            if (c == 'g') { SQLManager.updateAd(id, "Green");  output += "G ";  }
-            if (c == 'r') { SQLManager.updateAd(id, "Red");    output += "R ";  }
+            String column = switch (c) {
+                case '5' -> "CS5";
+                case '1' -> "CS10";
+                case '2' -> "CS20";
+                case 'g' -> "Green";
+                default -> "Red";
+            };
+            amounts.merge(column, 1, Integer::sum);
+            output.append(switch (c) {
+                case '1' -> "10";
+                case '2' -> "20";
+                default -> String.valueOf(c).toUpperCase();
+            }).append(" ");
         }
-        return output;
+        return SQLManager.updateAd(id, amounts) ? output.toString() : null;
     }
 }

@@ -141,9 +141,8 @@ public class CommandClient extends ListenerAdapter {
         }
 
         // Deferring first turns the 3-second interaction deadline into 15
-        // minutes, which covers the blocking user lookups in
-        // discord.Discord#getUserName. Every command must then produce output
-        // through the hook, or the interaction shows "thinking…" forever.
+        // minutes. Every command must then produce output through the
+        // hook, or the interaction shows "thinking…" forever.
         event.deferReply().queue();
         command.execute(new CommandEvent(new InteractionSource(event), this));
     }

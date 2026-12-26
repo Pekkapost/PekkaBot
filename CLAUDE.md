@@ -16,6 +16,6 @@ This is a separate bot from PekkaBot2 (Python), with its own Discord account and
 - Make sure the whole bot compiles before committing. There is no Gradle or Maven, so use `javac --release 17 -cp 'libs/*'` with a placeholder `BotConstants` in a temporary folder. `.claude/hooks/compile-check.sh` does this after each edit, but only in sessions started in this folder, not in cloud project threads.
 - New commands load by themselves. Extend `Command` under `src/commands/<feature>/` and don't add a registration list.
 - Every command must reply through `CommandEvent`, or slash users are left at "thinking…".
-- There is no test suite. Check logic with a throwaway class that doesn't connect to Discord, and say what you couldn't test.
+- Tests are plain classes under `test/` with a `main` that throws on failure. After compiling `src` and `test` together, run each `*Test` class. They don't connect to Discord, so say what you couldn't test.
 - When a library changes, update the jar in `libs/`, `config/libs.txt` and the README together.
 - `/deploy-bot` puts `main` on the VM. Only the person starts it.

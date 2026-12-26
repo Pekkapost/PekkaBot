@@ -1,17 +1,16 @@
 package commands.gary.utility;
 
+import util.ImageLookup;
+
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Random;
 
 /**
  * In-memory "name → image URL" registry powering the {@code /Gary} command
  * (and one of the three random branches of {@code /Tiramisu}).
  *
- * Populated lazily on first call to {@link #initialize}. {@link #findMe}
- * resolves an exact key; {@link #callMe} runs the user's message through
- * a forgiving lookup that accepts shorthand and falls back to a random
- * entry when no key matches.
+ * Populated on {@link #initialize}. {@link #pick} returns the named
+ * picture, the "???" one for an unknown name, or a random one for a blank name.
  *
  * URLs live inline as constants rather than in {@link util.Resources}
  * because there are ~70 of them and the (key, url) coupling is the whole
@@ -173,21 +172,7 @@ public class GaryManager {
         garyFile.put("skull","https://i.imgur.com/zKfepX4.png");
         garyFile.put("hismena as","https://i.imgur.com/9XuocXc.png");
     }
-    public static String callMe(String message, boolean name){
-        String link;
-        if(name){
-            link = findMe(message);
-        } else {
-            Random rand = new Random();
-            Object[] links = garyFile.values().toArray();
-            link = (String) links[rand.nextInt(links.length)];
-        }
-        return link;
-    }
-    public static String findMe(String unit){
-        if(garyFile.containsKey(unit)){
-            return garyFile.get(unit);
-        }
-        return garyFile.get("???");
+    public static String pick(String name) {
+        return ImageLookup.pick(garyFile, name);
     }
 }

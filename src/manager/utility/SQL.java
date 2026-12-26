@@ -1,19 +1,18 @@
 package manager.utility;
 
 import java.sql.*;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import util.Paths;
-
 /**
  * Raw SQLite access layer — the only class that touches JDBC.
  *
- * Schema lives in this file (no migrations) and the bot expects the four
- * tables below to exist. The DB file itself is auto-created on first
- * connect; populating the schema is the operator's responsibility — a
- * one-time {@code sqlite3} step at deploy time.
+ * Schema lives in this file. The DB file and any missing table are created
+ * on connect; changing an existing table is a one-time {@code sqlite3} step
+ * at deploy time (no migrations).
  *
  * Tables:
  * <pre>
@@ -35,20 +34,67 @@ import util.Paths;
  */
 public class SQL {
     private static final Logger logger = LoggerFactory.getLogger(SQL.class);
-    private Connection c = null;
+    private final Connection c;
 
-    public SQL() {
+    private static final String[] SCHEMA = {
+            "Chronos (Id int primary key, Points int default 0)",
+            "WhiteGate (Id int primary key, "
+                    + "Drawer int default 0, Window int default 0, Bed int default 0, Lake int default 0, "
+                    + "Plant int default 0, Left int default 0, Middle int default 0, Right int default 0, "
+                    + "Boat int default 0, Door int default 0, Element int default 0, Balloon int default 0, "
+                    + "Well int default 0, Varuo int default 0, DrawerF int default 0, WindowF int default 0, "
+                    + "BedF int default 0, LakeF int default 0, PlantF int default 0, LeftF int default 0, "
+                    + "MiddleF int default 0, RightF int default 0, BoatF int default 0, DoorF int default 0, "
+                    + "ElementF int default 0, BalloonF int default 0, WellF int default 0)",
+            "Ad (Id int primary key, CS5 int default 0, CS10 int default 0, CS20 int default 0, "
+                    + "Green int default 0, Red int default 0)",
+            "Shion (count int default 0)"
+    };
+
+    /** Opens the database, creating missing tables. Throws if it can't be used. */
+    public SQL(String path) {
         try {
+            // Explicit, because a merged jar can lose the driver's service entry.
             Class.forName("org.sqlite.JDBC");
-            c = DriverManager.getConnection("jdbc:sqlite:" + Paths.dataPath("PekkaBot.db"));
+            c = DriverManager.getConnection("jdbc:sqlite:" + path);
+            try (Statement s = c.createStatement()) {
+                for (String table : SCHEMA) s.execute("CREATE TABLE IF NOT EXISTS " + table);
+                s.execute("INSERT INTO Shion (count) SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM Shion)");
+            }
             logger.info("SQLite connected");
         } catch (ClassNotFoundException | SQLException e) {
-            logger.error("SQLite connection error", e);
+            throw new IllegalStateException("Can't open the database at " + path, e);
         }
     }
 
-    private void checkConnection() throws SQLException {
-        if (c == null) throw new SQLException("Database connection is not available");
+    // -----------------------------------------------------------------------
+    // Saving a member's counters
+    // -----------------------------------------------------------------------
+
+    /**
+     * Adds {@code amounts} (column → how many) to a member's row, creating it
+     * if needed. All of it is saved or none; returns whether it was saved.
+     *
+     * Table and column names go into the SQL as they are, so they must come
+     * from code and never from a message.
+     */
+    public synchronized boolean add(String table, String id, Map<String, Integer> amounts) {
+        String columns = String.join(", ", amounts.keySet());
+        String updates = amounts.keySet().stream()
+                .map(column -> column + " = " + column + " + excluded." + column)
+                .collect(Collectors.joining(", "));
+        String query = "INSERT INTO " + table + " (Id, " + columns + ") VALUES (?" + ", ?".repeat(amounts.size())
+                + ") ON CONFLICT(Id) DO UPDATE SET " + updates;
+        try (PreparedStatement ps = c.prepareStatement(query)) {
+            ps.setString(1, id);
+            int index = 2;
+            for (int amount : amounts.values()) ps.setInt(index++, amount);
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            logger.error("SQLite could not save to {}", table, e);
+            return false;
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -57,7 +103,6 @@ public class SQL {
 
     public synchronized int getPoints(String id) {
         try {
-            checkConnection();
             try (PreparedStatement ps = c.prepareStatement("SELECT * FROM Chronos WHERE Id = ?")) {
                 ps.setString(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -70,35 +115,12 @@ public class SQL {
         return 0;
     }
 
-    public synchronized void updatePoints(String id) {
-        try {
-            checkConnection();
-            boolean exists;
-            try (PreparedStatement ps = c.prepareStatement("SELECT * FROM Chronos WHERE Id = ?")) {
-                ps.setString(1, id);
-                try (ResultSet rs = ps.executeQuery()) { exists = rs.next(); }
-            }
-            // 5 points per qualifying message — the Chronos economy is balanced
-            // around this rate. Changing it would inflate every historical row.
-            String query = exists
-                    ? "UPDATE Chronos SET Points = Points + 5 WHERE Id = ?"
-                    : "INSERT INTO Chronos (Id, Points) VALUES (?,5)";
-            try (PreparedStatement psUpdate = c.prepareStatement(query)) {
-                psUpdate.setString(1, id);
-                psUpdate.execute();
-            }
-        } catch (SQLException e) {
-            logger.error("SQLite updatePoints error", e);
-        }
-    }
-
     // -----------------------------------------------------------------------
     // WhiteGate (per-user + totals)
     // -----------------------------------------------------------------------
 
     public synchronized int[] getWhiteGate(String id) {
         try {
-            checkConnection();
             try (PreparedStatement ps = c.prepareStatement("SELECT * FROM WhiteGate WHERE Id = ?")) {
                 ps.setString(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -128,7 +150,6 @@ public class SQL {
 
     public synchronized int[] getTotalWhiteGate() {
         try {
-            checkConnection();
             final String query =
                 "SELECT SUM(Drawer) as 'Drawer', SUM(Window) as 'Window', SUM(Bed) as 'Bed'," +
                 "SUM(Lake) as 'Lake', SUM(Plant) as 'Plant', SUM(Left) as 'Left', SUM(Middle) as 'Middle', SUM(Right) as 'Right'," +
@@ -160,63 +181,12 @@ public class SQL {
         return new int[]{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
     }
 
-    // option must be a known WhiteGate column name — validated by callers in PingWG.java
-    public synchronized void updateWhiteGate(String id, String option) {
-        try {
-            checkConnection();
-            boolean exists;
-            try (PreparedStatement ps = c.prepareStatement("SELECT * FROM WhiteGate WHERE Id = ?")) {
-                ps.setString(1, id);
-                try (ResultSet rs = ps.executeQuery()) { exists = rs.next(); }
-            }
-            String query = exists
-                    ? "UPDATE WhiteGate SET " + option + " = " + option + " + 1 WHERE Id = ?"
-                    : "INSERT INTO WhiteGate (Id," + option + ") VALUES (?,1)";
-            try (PreparedStatement psInsert = c.prepareStatement(query)) {
-                psInsert.setString(1, id);
-                psInsert.execute();
-            }
-        } catch (SQLException e) {
-            logger.error("SQLite updateWhiteGate error", e);
-        }
-    }
-
-    // option must be a known WhiteGate column name — validated by callers
-    public synchronized void updateWhiteGateNumber(String id, String option, int num) {
-        try {
-            checkConnection();
-            boolean exists;
-            try (PreparedStatement ps = c.prepareStatement("SELECT * FROM WhiteGate WHERE Id = ?")) {
-                ps.setString(1, id);
-                try (ResultSet rs = ps.executeQuery()) { exists = rs.next(); }
-            }
-            if (!exists) {
-                try (PreparedStatement psInsert = c.prepareStatement(
-                        "INSERT INTO WhiteGate (Id, " + option + ") VALUES (?,?)")) {
-                    psInsert.setString(1, id);
-                    psInsert.setString(2, String.valueOf(num));
-                    psInsert.execute();
-                }
-            } else {
-                try (PreparedStatement psInsert = c.prepareStatement(
-                        "UPDATE WhiteGate SET " + option + " = ? WHERE Id = ?")) {
-                    psInsert.setString(1, String.valueOf(num));
-                    psInsert.setString(2, id);
-                    psInsert.execute();
-                }
-            }
-        } catch (SQLException e) {
-            logger.error("SQLite updateWhiteGate error", e);
-        }
-    }
-
     // -----------------------------------------------------------------------
     // Ads (per-user + totals)
     // -----------------------------------------------------------------------
 
     public synchronized int[] getAd(String id) {
         try {
-            checkConnection();
             try (PreparedStatement ps = c.prepareStatement("SELECT * FROM Ad WHERE Id = ?")) {
                 ps.setString(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -238,7 +208,6 @@ public class SQL {
 
     public synchronized int[] getAdTotal() {
         try {
-            checkConnection();
             final String query =
                 "SELECT SUM(CS5) as 'CS5', SUM(CS10) as 'CS10', SUM(CS20) as 'CS20'," +
                 "SUM(Red) as 'Red', SUM(Green) as 'Green' FROM Ad";
@@ -257,57 +226,19 @@ public class SQL {
         return new int[]{0,0,0,0,0};
     }
 
-    // option must be a known Ad column name — validated by callers in PingAd.java
-    public synchronized void updateAd(String id, String option) {
-        try {
-            checkConnection();
-            boolean exists;
-            try (PreparedStatement ps = c.prepareStatement("SELECT * FROM Ad WHERE Id = ?")) {
-                ps.setString(1, id);
-                try (ResultSet rs = ps.executeQuery()) { exists = rs.next(); }
-            }
-            String query = exists
-                    ? "UPDATE Ad SET " + option + " = " + option + " + 1 WHERE Id = ?"
-                    : "INSERT INTO Ad (Id," + option + ") VALUES (?,1)";
-            try (PreparedStatement psInsert = c.prepareStatement(query)) {
-                psInsert.setString(1, id);
-                psInsert.execute();
-            }
-        } catch (SQLException e) {
-            logger.error("SQLite updateAd error", e);
-        }
-    }
-
     // -----------------------------------------------------------------------
     // Shion (single-row counter)
     // -----------------------------------------------------------------------
 
-    // Increments the Shion counter atomically and returns the new (post-increment) value.
+    /** Adds one to the Shion counter and returns the new value, or 0 if it couldn't be saved. */
     public synchronized int updateShion() {
-        try {
-            checkConnection();
-            c.setAutoCommit(false);
-            try {
-                int count;
-                try (PreparedStatement ps = c.prepareStatement("SELECT count FROM Shion");
-                     ResultSet rs = ps.executeQuery()) {
-                    count = rs.next() ? rs.getInt("count") : 0;
-                }
-                try (PreparedStatement psUpdate = c.prepareStatement("UPDATE Shion SET count = count + 1")) {
-                    psUpdate.execute();
-                }
-                c.commit();
-                return count + 1;
-            } catch (SQLException e) {
-                c.rollback();
-                throw e;
-            } finally {
-                c.setAutoCommit(true);
-            }
+        try (PreparedStatement ps = c.prepareStatement("UPDATE Shion SET count = count + 1 RETURNING count");
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt("count") : 0;
         } catch (SQLException e) {
             logger.error("SQLite updateShion error", e);
+            return 0;
         }
-        return 0;
     }
 
     // -----------------------------------------------------------------------
@@ -316,7 +247,7 @@ public class SQL {
 
     public synchronized void close() {
         try {
-            if (c != null) c.close();
+            c.close();
         } catch (SQLException e) {
             logger.error("SQLite close error", e);
         }
