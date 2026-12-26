@@ -61,7 +61,10 @@ public class TimerManager {
 
     // Langelo (cat 1) appears daily from 12:00 to 18:00 JST.
     public static String checkCat1() {
-        ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Asia/Tokyo"));
+        return checkCat1(ZonedDateTime.now(ZoneId.of("Asia/Tokyo")));
+    }
+
+    static String checkCat1(ZonedDateTime now) {
         int hour = now.getHour();
         int minute = now.getMinute();
 
@@ -85,9 +88,9 @@ public class TimerManager {
             active = true;
         } else {
             if(minute == 0) {
-                catHour = 24 - hour;
+                catHour = 36 - hour; // noon tomorrow
             } else {
-                catHour = 23 - hour;
+                catHour = 35 - hour;
                 catMinute = 60 - minute;
             }
         }
