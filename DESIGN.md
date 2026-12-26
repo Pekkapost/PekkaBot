@@ -15,7 +15,7 @@ PekkaBot/
 ├── DESIGN.md
 ├── META-INF/MANIFEST.MF      # Main-Class points at Connection
 ├── src/                      # Library code; never run directly
-│   ├── discord/              # JDA setup, listener, name-lookup facade
+│   ├── discord/              # JDA setup, message listener
 │   ├── framework/            # In-tree replacement for archived jda-utilities
 │   │   └── command/          # Command base class, dual dispatcher, CommandEvent + sources
 │   ├── commands/             # Bot commands, grouped by feature
@@ -28,11 +28,9 @@ PekkaBot/
 │   │   ├── unseen/           # Unseen-message ledger
 │   │   └── whitegate/        # White Gate puzzle tracker
 │   ├── manager/              # Static facades over singletons
-│   │   ├── DiscordManager.java  # (lives in src/discord/ — sibling, see §10)
 │   │   ├── EmbedManager.java    # All embed construction lives here
 │   │   ├── SQLManager.java      # Static facade in front of the SQL singleton
 │   │   └── utility/SQL.java     # The only class that touches JDBC
-│   ├── structures/           # Generic data structures (Pair)
 │   └── util/                 # Cross-cutting utilities
 │       ├── CommandLoader.java  # Reflection-based command discovery
 │       ├── Paths.java          # Project-root-anchored path resolution
@@ -82,13 +80,13 @@ Then all callers use `Paths.data("PekkaBot.db")` or `Paths.dataPath(...)` — no
 | Identifier kind | Convention | Example |
 |---|---|---|
 | Class / interface | `PascalCase` | `CommandLoader`, `EmbedManager` |
-| Method / field / parameter | `camelCase` | `getUserName`, `discordToken` |
+| Method / field / parameter | `camelCase` | `getPoints`, `discordToken` |
 | `static final` constant | `UPPER_SNAKE_CASE` | `COMMANDS_PACKAGE`, `PROJECT_ROOT` |
 | Local variable | `camelCase`, descriptive | `String message`, `List<Command> commands` |
 | Loop variable | descriptive, not single-letter (except `i`/`idx` in tight numeric loops) | `for (Command cmd : commands)` |
 
 - Avoid one-letter names except in math-heavy or genuinely trivial loop scopes.
-- Mutable static fields are package-private when they're the lone owners of their resource (e.g. `static SQL sql = new SQL();` in `SQLManager`). Not shared mutable state — sole-ownership state with a static accessor.
+- Mutable static fields are package-private when they're the lone owners of their resource (e.g. `static SQL sql` in `SQLManager`). Not shared mutable state — sole-ownership state with a static accessor.
 
 ---
 
@@ -140,7 +138,7 @@ private static final Logger logger = LoggerFactory.getLogger(MyClass.class);
 - **SLF4J via `slf4j-simple`.** One `Logger` per class, `private static final`, named after the class.
 - **Levels:**
   - `info` — noteworthy startup / lifecycle events (`"SQLite connected"`).
-  - `warn` — recoverable issues that callers should know about (`"getUserName: user {} not found"`).
+  - `warn` — recoverable issues that callers should know about (`"SQLite getAd: user not found"`).
   - `error(msg, throwable)` — handled exceptions with the full stack trace as the last arg.
 - Use SLF4J's `{}` placeholders, not string concatenation — they avoid the `toString()` call when the level is disabled and read more cleanly.
 - Do **not** use `System.out.println` for diagnostics. The one exception is intentional user-facing CLI output (currently none).
@@ -152,9 +150,9 @@ private static final Logger logger = LoggerFactory.getLogger(MyClass.class);
 - **Validate at boundaries.** The command framework's `execute(CommandEvent)` is the boundary; user-facing input checks belong there.
 - **Internal helpers trust their callers** and do not defensively guard. `SQL.getPoints` doesn't validate that `id` is non-empty — the caller is expected to have done so (or to accept the SQLite-level behaviour).
 - **Catch-and-log at top-level seams** so one failure doesn't kill the bot:
-  - `Discord()` constructor wraps the entire JDA build in a try/catch.
+  - `Discord()` constructor wraps the entire JDA build in a try/catch, logs why it failed, and exits with code 1 so the service manager knows.
   - `CommandLoader.discover()` catches per-class reflection failures so one broken command can't prevent the rest from loading.
-  - Every public method on `SQL` catches `SQLException` and logs it — a transient DB error returns a sentinel (`0`, empty array) rather than propagating.
+  - Every public method on `SQL` catches `SQLException` and logs it — a transient DB error returns a sentinel (`0`, zeroed array, `false` from saves) rather than propagating. Callers must check a save's result and tell the user when it failed.
 - **Never swallow with a bare `catch (Exception e) {}`.** If a catch block has no `logger.error`, it's a bug.
 
 ---
@@ -190,17 +188,16 @@ When adding a new **top-level feature package** under `commands/`, also add it t
 
 ## 10. The Manager / Static-Facade Pattern
 
-Three classes follow the same shape — a singleton wrapped in a static facade:
+Two classes give commands static access to shared work:
 
 | Facade | Singleton | Purpose |
 |---|---|---|
-| `DiscordManager` | `Discord` | JDA client lifetime + global user-id → name lookup |
 | `SQLManager` | `SQL` | The lone JDBC `Connection` + every SQL operation |
 | (No facade) `EmbedManager` | itself | All embed construction; pure-static, no state |
 
-The pattern exists so commands don't have to thread JDA / SQL references through their constructors — they call `DiscordManager.getUserName(id)` or `SQLManager.getPoints(id)` directly. The cost is that adding a new SQL method means touching both `SQL.java` and `SQLManager.java`; the one-liner per method in `SQLManager` keeps that indirection cheap.
+The pattern exists so commands don't have to thread SQL references through their constructors — they call `SQLManager.getPoints(id)` directly. The cost is that adding a new SQL method means touching both `SQL.java` and `SQLManager.java`; the one-liner per method in `SQLManager` keeps that indirection cheap.
 
-If a fourth singleton appears, consider whether the static-facade pattern still pays for itself or whether a small DI seam would be cleaner. Don't introduce a DI framework for the fourth singleton; reconsider at the seventh.
+If more singletons appear, consider whether the static-facade pattern still pays for itself or whether a small DI seam would be cleaner.
 
 ---
 
@@ -208,10 +205,10 @@ If a fourth singleton appears, consider whether the static-facade pattern still 
 
 - **Single connection, held for the bot's lifetime** in [`SQL`](src/manager/utility/SQL.java).
 - **Every public method is `synchronized`.** SQLite is single-writer; the monitor on `SQL` is the cheapest correct lock. JDA dispatches listeners on a thread pool, so collisions are possible without it.
-- **Schema lives in `SQL.java`'s JavaDoc**, not in a migration system. Adding a table or column means editing the file *and* running a one-time `sqlite3` `ALTER TABLE` at deploy time. There is no automatic migration — if the schema drifts, the bot crashes on the next query that hits the missing column. Accept the operator burden; the alternative (a migration framework) is overkill for one DB file.
+- **Schema lives in `SQL.java`**, not in a migration system. Missing tables are created at startup. Adding a column to an existing table means editing the file *and* running a one-time `sqlite3` `ALTER TABLE` at deploy time. There is no automatic migration — if the schema drifts, queries that hit the missing column fail and are logged. Accept the operator burden; the alternative (a migration framework) is overkill for one DB file.
 - **No `fallbackToDestructiveMigration` equivalent.** Losing user data is not an upgrade path.
-- **Use `PreparedStatement` everywhere.** No string concatenation into SQL — that's the only way to be SQL-injection-safe long-term, and it reads no worse.
-- **Connection failure is logged, not thrown.** The bot starts even with a dead DB; every subsequent query short-circuits via `checkConnection()`.
+- **Use `PreparedStatement` everywhere.** No values concatenated into SQL (`SQL.add` inserts table and column names, which come only from code) — that's the only way to be SQL-injection-safe long-term, and it reads no worse.
+- **Connection failure stops the bot at startup.** `SQLManager.open()` throws, because a bot running without its database would lose data while looking healthy.
 - **Crash safety comes from SQLite's WAL.** Do **not** apply a tmp-file + rename pattern around the `.db` file — that would corrupt the WAL.
 
 ---
@@ -233,7 +230,6 @@ If a fourth singleton appears, consider whether the static-facade pattern still 
 - **Disable unused caches.** `JDABuilder.disableCache(CacheFlag.ACTIVITY, CacheFlag.CLIENT_STATUS, CacheFlag.VOICE_STATE)` — the bot doesn't read these, so JDA shouldn't keep them populated per-guild.
 - **Attach listeners on the builder, never after `build()`.** `JDABuilder.build()` returns as soon as the connection is *started* — the gateway handshake continues on its own thread and can fire `READY` before a following `addEventListener(...)` line executes. Anything that reacts to `READY` (slash-command registration, for one) silently never runs when that race is lost, and the bot otherwise looks perfectly healthy. `.addEventListeners(...)` before `.build()` closes the window; `awaitReady()` is the alternative when a caller genuinely needs to block.
 - **`queue()`, not `complete()`**, is the default send pattern — it enqueues asynchronously so listener threads don't block on the REST call.
-- **`retrieveUserById(...).complete()`** is used in `Discord.getUserName` deliberately — that lookup is rare, happens off the gateway thread (in command-`execute` context), and the caller needs the result synchronously.
 
 ### Commands: one handler, two front doors
 
@@ -245,7 +241,7 @@ The fork lives behind [`CommandSource`](src/framework/command/CommandSource.java
 - **Registration happens on `READY`**, globally rather than per-guild: the bot ships a public invite URL, so it isn't single-guild. The cost is Discord's propagation delay on changes.
 - **Discord has no aliases.** A command's `name` and each entry in `aliases` are registered as separate slash commands sharing one handler. Names are lowercased because Discord rejects any other casing. Budget accordingly — the cap is 100 registrations and the bot currently uses 46.
 - **`help` doubles as the Discord-facing description**, which must be 1–100 characters. `CommandClient.description` strips custom-emoji markup (it renders as raw `<:Name:id>` in the picker), falls back to the command name when `help` is blank, and clamps the length. Keep the emoji in `help` — the help *embed* renders it properly.
-- **Slash dispatch defers before executing.** `deferReply()` turns Discord's 3-second interaction deadline into 15 minutes, which the blocking lookups in `Discord.getUserName` need. The corollary is that **every command must produce output**, or the slash caller is left staring at "thinking…" forever. Reply through `CommandEvent.reply(...)` / `replyEmbeds(...)`, never by sending to the channel — a channel send posts the message but never resolves the interaction.
+- **Slash dispatch defers before executing.** `deferReply()` turns Discord's 3-second interaction deadline into 15 minutes. The corollary is that **every command must produce output**, or the slash caller is left staring at "thinking…" forever. Reply through `CommandEvent.reply(...)` / `replyEmbeds(...)`, never by sending to the channel — a channel send posts the message but never resolves the interaction.
 - **Commands are guild-only** (`InteractionContextType.GUILD` on the slash path, an `isFromGuild` check on the message path), keeping `getGuild()` non-null.
 - **Owner-only commands** also set `DefaultMemberPermissions.DISABLED` so they stay out of most members' pickers. That's presentation; the owner-id check in the dispatcher is the actual gate. A refused slash invocation answers ephemerally because an interaction is waiting; a refused prefix invocation stays silent, so a mistyped command doesn't advertise that an owner command exists.
 
@@ -258,7 +254,7 @@ The fork lives behind [`CommandSource`](src/framework/command/CommandSource.java
 - **`new File("data/...")` or any CWD-relative path.** Use `util.Paths`.
 - **Adding a registration line somewhere for a new command.** The reflection loader picks it up — don't introduce a manual registry.
 - **Catching `Throwable` to silence a real bug.** If the catch has no `logger.error`, it's a bug.
-- **Sleeping / blocking on the gateway thread.** Use `queue()`, not `complete()`, in event listeners. Two deliberate exceptions, both from command-execution context: `Discord.getUserName`, and `Exit`, where `queue()` would race the JVM shutdown that follows it.
+- **Sleeping / blocking on the gateway thread.** Use `queue()`, not `complete()`, in event listeners. One deliberate exception: `Exit`, where `queue()` would race the JVM shutdown that follows it.
 - **Feature flags or backwards-compatibility shims for code we control end-to-end.** Change the code instead.
 - **Repeated `BotConstants` reads inside hot loops.** They're constants; read once into a local.
 - **Putting GIF / image URLs in command files.** Add them to `Resources.java` so the embed style is consistent and the URLs are swappable in one place.

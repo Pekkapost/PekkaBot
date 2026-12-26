@@ -20,7 +20,7 @@ public class Gary extends Command {
     @Override
     protected void execute(CommandEvent e) {
         String name = e.getString("name").toLowerCase();
-        String link = GaryManager.callMe(name, !name.isBlank());
+        String link = GaryManager.pick(name);
         String title = "Is this the Gariyu AS you're looking for?";
         EmbedManager.lookingfor(e, e.getAuthor(), link, title);
     }

@@ -1,14 +1,15 @@
 package commands.unseen.utility;
 
+import util.ImageLookup;
+
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Random;
 
 /**
  * "Name → unseen-variant image URL" registry, the unseen-twin counterpart
  * to {@link commands.gary.utility.GaryManager}.
  *
- * Same shape: lazy {@link #initialize}, {@link #callMe} with random
+ * Same shape: lazy {@link #initialize}, {@link #pick} with random
  * fallback. Two near-identical files because the underlying URL pools
  * are different and conflating them risked Gary returning Unseen images
  * or vice versa.
@@ -21,7 +22,7 @@ public class UnseenManager {
         unseenFile.put("anabel","https://cdn.discordapp.com/attachments/814291379194036245/906673646548967434/Unabel.png");
         unseenFile.put("gary","https://cdn.discordapp.com/attachments/814291379194036245/906674315729190932/Ungary.jpg");
         unseenFile.put("moke","https://cdn.discordapp.com/attachments/814291379194036245/906674468104065065/unmoke.jpg");
-        unseenFile.put("mryus","https://cdn.discordapp.com/attachments/814291379194036245/906674634588553237/Unmyrus.jpg");
+        unseenFile.put("myrus","https://cdn.discordapp.com/attachments/814291379194036245/906674634588553237/Unmyrus.jpg");
         unseenFile.put("prai","https://cdn.discordapp.com/attachments/814291379194036245/906674745469173790/Unprai.jpg");
         unseenFile.put("premaya","https://cdn.discordapp.com/attachments/814291379194036245/906674843016110120/Unpremaya.jpg");
         unseenFile.put("riica","https://cdn.discordapp.com/attachments/814291379194036245/906674936821714974/Unriica.jpg");
@@ -39,21 +40,7 @@ public class UnseenManager {
         unseenFile.put("toova","https://cdn.discordapp.com/attachments/814291379194036245/906676722672496701/Untoova.jpg");
 
     }
-    public static String callMe(String message, boolean name){
-        String link;
-        if(name){
-            link = findMe(message);
-        } else {
-            Random rand = new Random();
-            Object[] links = unseenFile.values().toArray();
-            link = (String) links[rand.nextInt(links.length)];
-        }
-        return link;
-    }
-    public static String findMe(String unit){
-        if(unseenFile.containsKey(unit)){
-            return unseenFile.get(unit);
-        }
-        return unseenFile.get("???");
+    public static String pick(String name) {
+        return ImageLookup.pick(unseenFile, name);
     }
 }

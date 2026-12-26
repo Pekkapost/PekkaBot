@@ -1,6 +1,9 @@
 package manager;
 
 import manager.utility.SQL;
+import util.Paths;
+
+import java.util.Map;
 
 /**
  * Static facade in front of the singleton {@link SQL} instance.
@@ -12,21 +15,25 @@ import manager.utility.SQL;
  * one-liner per method keeps the indirection cheap.
  */
 public class SQLManager {
-    static SQL sql = new SQL();
+    static SQL sql;
+
+    /** Call once at startup, before anything else here. Throws if the database can't be used. */
+    public static void open() { sql = new SQL(Paths.dataPath("PekkaBot.db")); }
 
     public static int getPoints(String id)      { return sql.getPoints(id); }
-    public static void updatePoints(String id)  { sql.updatePoints(id); }
+    // 5 points per qualifying message — the Chronos economy is balanced
+    // around this rate. Changing it would inflate every historical row.
+    public static boolean updatePoints(String id) { return sql.add("Chronos", id, Map.of("Points", 5)); }
 
     // --- WhiteGate ---
     public static int[] getWhiteGate(String id)                                    { return sql.getWhiteGate(id); }
     public static int[] getTotalWhiteGate()                                        { return sql.getTotalWhiteGate(); }
-    public static void updateWhiteGate(String id, String option)                   { sql.updateWhiteGate(id, option); }
-    public static void updateWhiteGateNumber(String id, String option, int num)    { sql.updateWhiteGateNumber(id, option, num); }
+    public static boolean updateWhiteGate(String id, Map<String, Integer> amounts) { return sql.add("WhiteGate", id, amounts); }
 
     // --- Ad ---
     public static int[] getAd(String id)                 { return sql.getAd(id); }
     public static int[] getTotalAd()                     { return sql.getAdTotal(); }
-    public static void updateAd(String id, String option){ sql.updateAd(id, option); }
+    public static boolean updateAd(String id, Map<String, Integer> amounts) { return sql.add("Ad", id, amounts); }
 
     // --- Shion ---
     public static int updateShion() { return sql.updateShion(); }

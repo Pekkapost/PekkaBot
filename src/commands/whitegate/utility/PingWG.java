@@ -6,7 +6,9 @@ import net.dv8tion.jda.api.entities.emoji.Emoji;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Parses a White Gate result message posted by @-mentioning the bot.
@@ -60,7 +62,7 @@ public class PingWG {
      * isn't a clear run: an unknown word, two words for the same layer, a
      * skipped layer, or a win or loss that contradicts how far the run got.
      */
-    static String[] parse(String message) {
+    public static String[] parse(String message) {
         String[] path = new String[LAYERS.size()];
         boolean win = false, loss = false;
         for (String word : words(message)) {
@@ -84,15 +86,15 @@ public class PingWG {
         return Arrays.copyOf(path, depth);
     }
 
-    /** Records the run and returns what was saved, last layer first; null if it isn't one. */
-    public static String check(MessageReceivedEvent event, String id, String message) {
-        String[] run = parse(message);
-        if (run == null) return null;
+    /** Records a run from {@link #parse} and returns it, last layer first; null if it couldn't be saved. */
+    public static String check(MessageReceivedEvent event, String id, String[] run) {
+        Map<String, Integer> amounts = new HashMap<>();
         StringBuilder output = new StringBuilder();
         for (int i = run.length - 1; i >= 0; i--) {
-            SQLManager.updateWhiteGate(id, run[i]);
+            amounts.put(run[i], 1);
             output.append(run[i]).append(" ");
         }
+        if (!SQLManager.updateWhiteGate(id, amounts)) return null;
         if (run.length == 1) addEmote(event);
         return output.toString();
     }

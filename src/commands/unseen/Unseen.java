@@ -20,7 +20,7 @@ public class Unseen extends Command {
     @Override
     protected void execute(CommandEvent e) {
         String name = e.getString("name").toLowerCase();
-        String link = UnseenManager.callMe(name, !name.isBlank());
+        String link = UnseenManager.pick(name);
         String title = "Is this the Unseen you're looking for?";
         EmbedManager.lookingfor(e, e.getAuthor(), link, title);
     }
