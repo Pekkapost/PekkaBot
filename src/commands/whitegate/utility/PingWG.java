@@ -5,26 +5,39 @@ import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.emoji.Emoji;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * Parses a White Gate result message posted by @-mentioning the bot.
  *
  * A full result walks 5 layers of the WG tree:
  * <pre>
  *   Layer 1 (entrance):    drawer / window / bed
- *   Layer 2 (area):        lake / plant
- *   Layer 3 (position):    left / middle / right
+ *   Layer 2 (area):        lake (or pond) / plant
+ *   Layer 3 (position):    left / middle (or center) / right
  *   Layer 4 (path):        boat / door
  *   Layer 5 (destination): element / balloon / well / varuo
  * </pre>
- * Each layer records a success ({@code "lake"}) or failure
- * ({@code "lakeF"}) to the WhiteGate table. An incomplete chain (missing
- * a layer) marks the entrance as a failure and triggers a Shion_point
- * reaction so the reporter knows to retry.
+ * A run that stops early lost at its last layer: every layer before it is
+ * recorded as a success ({@code "lake"}) and the last one as a failure
+ * ({@code "lakeF"}). A layer-5 run is a loss unless it says "win"; varuo
+ * always wins. A run that dies at the entrance also gets a Shion_point reaction.
  *
- * Called from {@link discord.GuildMessageRespond} after substring-matching
- * a body-keyword like "drawer" / "window" / "bed".
+ * Only messages made up entirely of these words count, so ordinary chat that
+ * happens to contain "bed" or "window" isn't recorded.
  */
 public class PingWG {
+    // One entry per layer, in order. Each name is also a WhiteGate column.
+    private static final List<List<String>> LAYERS = List.of(
+            List.of("drawer", "window", "bed"),
+            List.of("lake", "plant"),
+            List.of("left", "middle", "right"),
+            List.of("boat", "door"),
+            List.of("element", "balloon", "well", "varuo"));
+    private static final List<String> WIN = List.of("win", "won");
+    private static final List<String> LOSS = List.of("lose", "lost", "loss", "fail", "failed");
+
     public static void addEmote(MessageReceivedEvent event) {
         if (event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_ADD_REACTION) &&
                 event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_EXT_EMOJI)) {
@@ -32,101 +45,55 @@ public class PingWG {
         }
     }
 
+    private static String[] words(String message) {
+        return message.strip().replaceFirst("^[^\\p{L}\\p{N}]+", "").split("[^\\p{L}\\p{N}']+");
+    }
+
+    /** True if the message starts like a run, so a rejected one deserves a reply. */
+    public static boolean looksLikeRun(String message) {
+        String[] words = words(message);
+        return words.length > 1 && LAYERS.get(0).contains(words[0]);
+    }
+
+    /**
+     * The columns to add one to, first layer first, or null if the message
+     * isn't a clear run: an unknown word, two words for the same layer, a
+     * skipped layer, or a win or loss that contradicts how far the run got.
+     */
+    static String[] parse(String message) {
+        String[] path = new String[LAYERS.size()];
+        boolean win = false, loss = false;
+        for (String word : words(message)) {
+            if (WIN.contains(word)) { win = true; continue; }
+            if (LOSS.contains(word)) { loss = true; continue; }
+            String name = word.equals("pond") ? "lake" : word.equals("center") ? "middle" : word;
+            int layer = 0;
+            while (layer < LAYERS.size() && !LAYERS.get(layer).contains(name)) layer++;
+            if (layer == LAYERS.size() || path[layer] != null) return null;
+            path[layer] = name;
+        }
+        int depth = 0;
+        while (depth < path.length && path[depth] != null) depth++;
+        for (int i = depth; i < path.length; i++) if (path[i] != null) return null;
+
+        boolean finished = depth == path.length;
+        boolean varuo = finished && path[depth - 1].equals("varuo");
+        if (depth == 0 || (win && loss) || (win && !finished) || (loss && varuo)) return null;
+
+        if (!win && !varuo) path[depth - 1] += "F";
+        return Arrays.copyOf(path, depth);
+    }
+
+    /** Records the run and returns what was saved, last layer first; null if it isn't one. */
     public static String check(MessageReceivedEvent event, String id, String message) {
+        String[] run = parse(message);
+        if (run == null) return null;
         StringBuilder output = new StringBuilder();
-        String entrance = message.contains("drawer") ? "drawer"
-                        : message.contains("window") ? "window"
-                        : message.contains("bed")    ? "bed"
-                        : null;
-        if (entrance != null) {
-            if (checkArea(id, message, output)) {
-                SQLManager.updateWhiteGate(id, entrance);
-                output.append(entrance).append(" ");
-            } else {
-                SQLManager.updateWhiteGate(id, entrance + "F");
-                output.append(entrance).append("F ");
-                addEmote(event);
-            }
+        for (int i = run.length - 1; i >= 0; i--) {
+            SQLManager.updateWhiteGate(id, run[i]);
+            output.append(run[i]).append(" ");
         }
+        if (run.length == 1) addEmote(event);
         return output.toString();
-    }
-
-    private static boolean checkArea(String id, String message, StringBuilder output) {
-        String area = (message.contains("lake") || message.contains("pond")) ? "lake"
-                    : message.contains("plant") ? "plant"
-                    : null;
-        if (area == null) return false;
-        if (checkPosition(id, message, output)) {
-            SQLManager.updateWhiteGate(id, area);
-            output.append(area).append(" ");
-        } else {
-            SQLManager.updateWhiteGate(id, area + "F");
-            output.append(area).append("F ");
-        }
-        return true;
-    }
-
-    private static boolean checkPosition(String id, String message, StringBuilder output) {
-        String pos = message.contains("left")                              ? "left"
-                   : (message.contains("middle") || message.contains("center")) ? "middle"
-                   : message.contains("right")                             ? "right"
-                   : null;
-        if (pos == null) return false;
-        if (checkPath(id, message, output)) {
-            SQLManager.updateWhiteGate(id, pos);
-            output.append(pos).append(" ");
-        } else {
-            SQLManager.updateWhiteGate(id, pos + "F");
-            output.append(pos).append("F ");
-        }
-        return true;
-    }
-
-    private static boolean checkPath(String id, String message, StringBuilder output) {
-        String path = message.contains("boat") ? "boat"
-                    : message.contains("door") ? "door"
-                    : null;
-        if (path == null) return false;
-        if (checkDestination(id, message, output)) {
-            SQLManager.updateWhiteGate(id, path);
-            output.append(path).append(" ");
-        } else {
-            SQLManager.updateWhiteGate(id, path + "F");
-            output.append(path).append("F ");
-        }
-        return true;
-    }
-
-    // Varuo is always a win — the rare layer-5 destination has no "fail" column
-    // in the schema. The other three destinations check the message for "win".
-    private static boolean checkDestination(String id, String message, StringBuilder output) {
-        if (message.contains("element")) {
-            String key = isWin(message) ? "element" : "elementF";
-            SQLManager.updateWhiteGate(id, key);
-            output.append(key).append(" ");
-            return true;
-        } else if (message.contains("balloon")) {
-            String key = isWin(message) ? "balloon" : "balloonF";
-            SQLManager.updateWhiteGate(id, key);
-            output.append(key).append(" ");
-            return true;
-        } else if (message.contains("well")) {
-            String key = isWin(message) ? "well" : "wellF";
-            SQLManager.updateWhiteGate(id, key);
-            output.append(key).append(" ");
-            return true;
-        } else if (message.contains("varuo")) {
-            SQLManager.updateWhiteGate(id, "varuo");
-            output.append("varuo ");
-            return true;
-        }
-        return false;
-    }
-
-    // Strip "window" before checking — the layer-1 entrance keyword contains
-    // "win" as a substring, which would otherwise mark every windowed gate
-    // as a destination-win even when no actual "win" was reported.
-    private static boolean isWin(String message) {
-        return message.replace("window", "").contains("win");
     }
 }
