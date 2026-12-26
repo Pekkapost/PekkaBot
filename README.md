@@ -24,9 +24,9 @@ PekkaBot/
 
 | Dependency | Version | Purpose |
 |---|---|---|
-| [JDA](https://github.com/discord-jda/JDA) | 6.4.1 | Discord API wrapper |
-| [sqlite-jdbc](https://github.com/xerial/sqlite-jdbc) | 3.49.1.0 | SQLite database driver |
-| [SLF4J Simple](https://www.slf4j.org/) | 2.0.17 | Logging backend |
+| [JDA](https://github.com/discord-jda/JDA) | 6.8.0 | Discord API wrapper |
+| [sqlite-jdbc](https://github.com/xerial/sqlite-jdbc) | 3.55.0.0 | SQLite database driver |
+| [SLF4J Simple](https://www.slf4j.org/) | 2.0.20 | Logging backend |
 | Java | 17+ | Runtime |
 
 The entry point is [`Connection.java`](Connection.java) at the repo root (default package). All JARs live in [`libs/`](libs/) and are pinned in [`config/libs.txt`](config/libs.txt).
