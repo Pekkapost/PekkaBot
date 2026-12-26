@@ -32,14 +32,11 @@ import net.dv8tion.jda.api.hooks.ListenerAdapter;
  * warning, so the guard below is load-bearing rather than an optimisation.
  */
 public class GuildMessageRespond extends ListenerAdapter {
+    private static final String SAVE_FAILED = "Not saved: something went wrong on my side. Please try again later.";
+
     @Override
     public void onMessageReceived(MessageReceivedEvent event) {
-        if (event.getAuthor().isBot()) return;
-
-        if (!event.isFromGuild()) {
-            event.getChannel().sendMessage("Please do not dm me").queue();
-            return;
-        }
+        if (event.getAuthor().isBot() || !event.isFromGuild()) return;
 
         // The body is only legible in two situations, and reading it outside
         // them makes JDA log an "attempting to access message content without
@@ -67,14 +64,19 @@ public class GuildMessageRespond extends ListenerAdapter {
                 .replace("<@!" + self.getId() + ">", "")
                 .replace("<@" + self.getId() + ">", "");
 
-        String run = PingWG.check(event, event.getAuthor().getId(), message);
+        String[] run = PingWG.parse(message);
         String ads = PingAd.parse(message);
         if (run != null) {
+            String output = PingWG.check(event, event.getAuthor().getId(), run);
+            if (output == null) {
+                event.getChannel().sendMessage(SAVE_FAILED).queue();
+                return;
+            }
             if (event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_ADD_REACTION) &&
                     event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_EXT_EMOJI)) {
                 event.getMessage().addReaction(Emoji.fromCustom("ShibaHeart", 666864728110530591L, false)).queue();
             }
-            event.getChannel().sendMessage("Received(in reverse): " + run).queue();
+            event.getChannel().sendMessage("Received(in reverse): " + output).queue();
         } else if (PingWG.looksLikeRun(message)) {
             event.getChannel().sendMessage("Not saved: I couldn't read that White Gate run. "
                     + "Use one word per step, like `drawer lake left boat well win`.").queue();
@@ -83,6 +85,10 @@ public class GuildMessageRespond extends ListenerAdapter {
                     + PingAd.MAX_ADS + " per message.").queue();
         } else if (ads != null) {
             String output = PingAd.check(event.getAuthor().getId(), ads);
+            if (output == null) {
+                event.getChannel().sendMessage(SAVE_FAILED).queue();
+                return;
+            }
             if (event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_ADD_REACTION) &&
                     event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_EXT_EMOJI)) {
                 event.getMessage().addReaction(Emoji.fromCustom("KleeHugBomb", 783883423054823434L, false)).queue();

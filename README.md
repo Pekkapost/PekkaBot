@@ -12,7 +12,6 @@ PekkaBot/
 │   ├── discord/        # JDA setup + message event listener
 │   ├── framework/      # in-tree replacement for the archived jda-utilities
 │   ├── manager/        # embed + SQL helpers
-│   ├── structures/     # generic data structures
 │   └── util/           # cross-cutting utilities (e.g. Paths anchoring)
 ├── config/             # host-local config + dependency manifest
 │   └── BotConstants.java  # gitignored — Discord token, owner ids
@@ -92,11 +91,10 @@ java -jar PekkaBot.jar
 
 | Module | Description |
 |---|---|
-| [Connection.java](Connection.java) | Bot entry point at the repo root. Builds `DiscordManager`. |
+| [Connection.java](Connection.java) | Bot entry point at the repo root. Opens the database, then builds `Discord`. |
 | [config/BotConstants.java](config/BotConstants.java) | Discord token, owner ids, and the command prefix. Gitignored. |
 | [src/util/Resources.java](src/util/Resources.java) | Tracked-in-git string content the bot ships with: invite URL, action GIFs, image URLs. |
 | [src/discord/Discord.java](src/discord/Discord.java) | Builds the JDA client, auto-loads every command via `CommandLoader`, and wires up the message listener. |
-| [src/discord/DiscordManager.java](src/discord/DiscordManager.java) | Static accessor around the `Discord` instance so commands can look up user names. |
 | [src/discord/GuildMessageRespond.java](src/discord/GuildMessageRespond.java) | Non-command message listener: awards Chronos Stones per message, and parses white gate / ad reports out of messages that @-mention the bot. |
 | [src/framework/command/](src/framework/command/) | Drop-in replacement for the archived jda-utilities library. Provides `Command`, `CommandEvent`, `CommandClient`, `CommandClientBuilder`; registers slash commands and dispatches both slash and prefix invocations. |
 | [src/framework/command/CommandSource.java](src/framework/command/CommandSource.java) | The seam that lets one `execute` body serve both invocation styles — implemented by `MessageSource` (prefix) and `InteractionSource` (slash). |
@@ -105,7 +103,6 @@ java -jar PekkaBot.jar
 | [src/manager/utility/SQL.java](src/manager/utility/SQL.java) | Raw SQLite access — connection, schema, and per-table queries. |
 | [src/util/CommandLoader.java](src/util/CommandLoader.java) | Reflection-based command discovery — walks the `commands` package and instantiates every concrete `Command` subclass. |
 | [src/util/Paths.java](src/util/Paths.java) | Resolves `data/` paths against the JAR's own location, not the process CWD. |
-| [src/structures/](src/structures/) | `Pair` helper tuple. |
 | [src/commands/](src/commands/) | All commands grouped by feature: action, ad, currency, gary, other, timer, unseen, whitegate. Auto-loaded on startup. |
 | [data/](data/) | Runtime state. Holds `PekkaBot.db` (gitignored). |
 
@@ -199,7 +196,7 @@ Ad results are logged by @-mentioning the bot with the shorthand — `5`/`1`/`2`
 |---|---|---|
 | `/chronosdisplay` | `/chronos`, `/mychronos` | Display your Chronos Stone balance. |
 
-Chronos Stones accrue automatically — one per message sent in a guild.
+Chronos Stones accrue automatically — 5 per message sent in a guild.
 
 ### **Timer**
 

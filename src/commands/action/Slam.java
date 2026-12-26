@@ -1,27 +1,9 @@
 package commands.action;
 
 import util.Resources;
-import manager.EmbedManager;
-import framework.command.Command;
-import framework.command.CommandEvent;
 
-import net.dv8tion.jda.api.entities.User;
-import net.dv8tion.jda.api.interactions.commands.OptionType;
-import net.dv8tion.jda.api.interactions.commands.build.OptionData;
-
-public class Slam extends Command {
+public class Slam extends ActionCommand {
     public Slam() {
-        this.name = "Slam";
-        this.help = "Slams";
-        this.options = new OptionData[]{
-                new OptionData(OptionType.USER, "user", "Who to slam", false)
-        };
-    }
-    @Override
-    protected void execute(CommandEvent event) {
-        User target = event.getUser("user");
-        String recipient = target == null ? event.getAuthor().getId() : target.getId();
-        EmbedManager.action(event, event.getAuthor(), Resources.slam,
-                "*Slams* <@" + recipient + "> ");
+        super("Slam", Resources.slam);
     }
 }

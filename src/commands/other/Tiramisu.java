@@ -19,7 +19,7 @@ public class Tiramisu extends Command {
         String url;
         int rand = new Random().nextInt(100) + 1;
         if(rand <= 33) {
-            url = GaryManager.findMe("tiramisu");
+            url = GaryManager.pick("tiramisu");
         } else if(rand <= 66) {
             url = Resources.tiramisuCharacter;
         } else {

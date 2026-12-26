@@ -1,4 +1,5 @@
-import discord.DiscordManager;
+import discord.Discord;
+import manager.SQLManager;
 
 /**
  * Bot entry point.
@@ -8,11 +9,13 @@ import discord.DiscordManager;
  * pointing here. Default package — no {@code package} declaration —
  * which is why this file sits outside {@code src/}.
  *
- * Responsibility is intentionally tiny: hand off to {@link DiscordManager},
+ * Responsibility is intentionally tiny: open the database, then hand off to {@link Discord},
  * which builds the JDA client and auto-discovers every registered command.
  */
 public class Connection {
     public static void main(String[] args) {
-        new DiscordManager();
+        // First, so a database that can't be opened stops the bot instead of losing data.
+        SQLManager.open();
+        new Discord();
     }
 }
