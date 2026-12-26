@@ -67,20 +67,22 @@ public class GuildMessageRespond extends ListenerAdapter {
                 .replace("<@!" + self.getId() + ">", "")
                 .replace("<@" + self.getId() + ">", "");
 
-        if (message.contains("drawer") ||
-                message.contains("window") ||
-                message.contains("bed")) {
-            String output = PingWG.check(event, event.getAuthor().getId(), message);
+        String run = PingWG.check(event, event.getAuthor().getId(), message);
+        String ads = PingAd.parse(message);
+        if (run != null) {
             if (event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_ADD_REACTION) &&
                     event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_EXT_EMOJI)) {
                 event.getMessage().addReaction(Emoji.fromCustom("ShibaHeart", 666864728110530591L, false)).queue();
             }
-            event.getChannel().sendMessage("Received(in reverse): " + output).queue();
-        // Ad shorthand alphabet, kept in sync with PingAd.check: digits 5/1/2
-        // are Chronos-Stone tiers, g/r are Green/Red key drops, whitespace
-        // is allowed between tokens.
-        } else if (!message.isBlank() && message.matches("[512gr\\s]*")) {
-            String output = PingAd.check(event.getAuthor().getId(), message);
+            event.getChannel().sendMessage("Received(in reverse): " + run).queue();
+        } else if (PingWG.looksLikeRun(message)) {
+            event.getChannel().sendMessage("Not saved: I couldn't read that White Gate run. "
+                    + "Use one word per step, like `drawer lake left boat well win`.").queue();
+        } else if (ads != null && ads.length() > PingAd.MAX_ADS) {
+            event.getChannel().sendMessage("Not saved: that's " + ads.length() + " ads, and I take up to "
+                    + PingAd.MAX_ADS + " per message.").queue();
+        } else if (ads != null) {
+            String output = PingAd.check(event.getAuthor().getId(), ads);
             if (event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_ADD_REACTION) &&
                     event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_EXT_EMOJI)) {
                 event.getMessage().addReaction(Emoji.fromCustom("KleeHugBomb", 783883423054823434L, false)).queue();
