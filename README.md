@@ -176,6 +176,8 @@ White gate *results* aren't logged with a command — @-mention the bot with the
 @PekkaBot drawer lake left boat well win
 ```
 
+Use one word per step, in any order, and nothing else. Stop at the step where the run was lost (`drawer lake` is a loss at the lake). At the last step, add `win` (or `won`) if you won. Anything else, like "off to bed", isn't recorded; a message that starts like a run but can't be read gets a "Not saved" reply.
+
 The bot reacts and echoes back what it recorded. This still works without the Message Content Intent because Discord delivers message content when the app is mentioned (see [Limitations](#limitations)).
 
 ### **Ads**
@@ -185,7 +187,7 @@ The bot reacts and echoes back what it recorded. This still works without the Me
 | `/ad` | `/admy`, `/myad`, `/myads`, `/adsmy` | Display your ad data. |
 | `/adtotal` | `/totalad`, `/adt`, `/adstotal`, `/totalads` | Display total ad data across all users. |
 
-Ad results are logged by @-mentioning the bot with the shorthand — `5`/`1`/`2` for the Chronos Stone tiers, `g`/`r` for key drops:
+Ad results are logged by @-mentioning the bot with the shorthand — `5`/`1`/`2` for the Chronos Stone tiers, `g`/`r` for key drops. `10` and `20` work too, and one message can hold up to 20 ads:
 
 ```
 @PekkaBot 5 5 1 g 2 r
