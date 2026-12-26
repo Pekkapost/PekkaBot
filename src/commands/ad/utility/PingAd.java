@@ -20,12 +20,10 @@ public class PingAd {
 
     /**
      * The message as one character per ad (5, 1, 2, g or r), or null if it
-     * isn't an ad report. "grr" is a noise, not three keys, so three or more
-     * key letters in a row need spaces between them.
+     * isn't an ad report.
      */
     public static String parse(String message) {
         if (message.isBlank() || !message.matches("(?:10?|20?|[5gr\\s])*+")) return null;
-        if (message.matches("(?s).*[gr]{3}.*")) return null;
         return message.replaceAll("[0\\s]", "");
     }
 

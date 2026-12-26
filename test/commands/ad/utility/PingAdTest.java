@@ -7,8 +7,9 @@ public class PingAdTest {
         check("551g2r", "551g2r");
         check("5 10 20 10", "5121");
         check("g r r", "grr");
+        check("grrrr", "grrrr");
         check("1".repeat(5000), "1".repeat(5000));
-        for (String chat : new String[]{"", "  ", "grr", "0", "50", "100", "5 0", "great", "5 ads"}) {
+        for (String chat : new String[]{"", "  ", "0", "50", "100", "5 0", "great", "5 ads"}) {
             check(chat, null);
         }
         System.out.println("OK");
