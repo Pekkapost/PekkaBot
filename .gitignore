@@ -6,3 +6,5 @@ data/Backup/
 *.iml
 Input.txt
 Reasoning.txt
+.claude/settings.local.json
+.claude/worktrees/

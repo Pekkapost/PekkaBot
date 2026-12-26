@@ -1,1 +1,4 @@
 * text=auto
+
+# Claude hooks and scripts run in Bash, which rejects CRLF line endings.
+*.sh text eol=lf
