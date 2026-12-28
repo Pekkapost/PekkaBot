@@ -43,7 +43,7 @@ public class ButtonsTest {
         has(EmbedManager.runSaved(MEMBER, won), "**Varuo ✅**", "You won.");
 
         Container stats = EmbedManager.whiteGate(user(MEMBER), SQLManager.getWhiteGate(MEMBER));
-        has(stats, "1 win in 2 runs", "Drawer 1/0 · Window 1/0 · Bed 0/0", "Boat 0/1 · Door 1/0",
+        has(stats, "1 win\"", "Drawer 1/0 · Window 1/0 · Bed 0/0", "Boat 0/1 · Door 1/0",
                 "Element 0/0 · Balloon 0/0 · Well 0/0 · Varuo 1\\n", "Everyone", "How To Log");
 
         // Only the member can undo, and a second press changes nothing.
@@ -54,7 +54,7 @@ public class ButtonsTest {
         check(sent.toString().contains("White Gate run undone") && total() == 5);
         press("10", undo, MEMBER);
         check(total() == 5);
-        has(EmbedManager.whiteGate(user(MEMBER), SQLManager.getWhiteGate(MEMBER)), "1 win in 1 run");
+        has(EmbedManager.whiteGate(user(MEMBER), SQLManager.getWhiteGate(MEMBER)), "1 win\"");
 
         String ads = PingAd.parse("5 5 10 g".repeat(5));
         check(SQLManager.updateAd(MEMBER, PingAd.amounts(ads)));

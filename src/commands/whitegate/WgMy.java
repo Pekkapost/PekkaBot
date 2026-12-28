@@ -9,6 +9,7 @@ public class WgMy extends Command {
     public WgMy() {
         this.name = "WhiteGate";
         this.aliases = new String[]{"WG","WGMy","MyWG"};
+        this.slashAliases = new String[]{"wg"};
         this.help = "See your White Gate results";
     }
     @Override

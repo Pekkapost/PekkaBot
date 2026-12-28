@@ -15,10 +15,15 @@ public class CommandClientTest {
         List<SlashCommandData> payload = new CommandClient("p!", "0", new String[0], commands).payload();
 
         Set<String> names = payload.stream().map(SlashCommandData::getName).collect(Collectors.toSet());
-        check(payload.size() == commands.size() && names.size() == commands.size(), "one name per command");
-        check(names.containsAll(Set.of("ad", "whitegate", "timecat", "hug", "pekka")), "main names: " + names);
+        // Members know /help and /wg, so those two stay beside the main names.
+        Set<String> kept = Set.of("help", "wg");
+        check(payload.size() == commands.size() + kept.size() && names.size() == payload.size(), "names: " + names);
+        check(names.containsAll(kept), "/help and /wg stay: " + names);
+        for (Command command : commands) check(names.contains(command.name.toLowerCase()), command.name + " is missing");
         for (Command command : commands) {
-            for (String alias : command.aliases) check(!names.contains(alias.toLowerCase()), "short name " + alias);
+            for (String alias : command.aliases) {
+                check(names.contains(alias.toLowerCase()) == kept.contains(alias.toLowerCase()), "short name " + alias);
+            }
         }
         for (SlashCommandData data : payload) {
             check(data.getDescription().contains(" "), data.getName() + " says too little");

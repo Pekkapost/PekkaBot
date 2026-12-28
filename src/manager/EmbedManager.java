@@ -17,6 +17,7 @@ import net.dv8tion.jda.api.utils.MarkdownSanitizer;
 
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -136,7 +137,6 @@ public class EmbedManager {
     }
 
     private static Container whiteGate(String title, int[] counts, Button other) {
-        int runs = 0;
         int wins = 0;
         int choice = 0;
         StringBuilder steps = new StringBuilder();
@@ -147,16 +147,15 @@ public class EmbedManager {
                 int passed = counts[choice];
                 int lost = canLose ? counts[WHITE_GATE_CHOICES + choice] : 0;
                 line.add(step[i] + " " + passed + (canLose ? "/" + lost : ""));
-                if (step == WHITE_GATE_STEPS[0]) runs += passed + lost;
                 if (step == WHITE_GATE_STEPS[WHITE_GATE_STEPS.length - 1]) wins += passed;
             }
             steps.append("**").append(step[0]).append("**\n").append(line).append("\n");
         }
         ActionRow buttons = ActionRow.of(other, Button.secondary(WHITE_GATE_BUTTON + ":log", "How To Log"));
-        if (runs == 0) return box(TextDisplay.of("### " + title + "\nNo runs logged yet."), buttons);
+        if (Arrays.stream(counts).sum() == 0) return box(TextDisplay.of("### " + title + "\nNo runs logged yet."), buttons);
         return box(
-                TextDisplay.of("### " + title + "\n" + wins + (wins == 1 ? " win" : " wins")
-                        + " in " + runs + (runs == 1 ? " run" : " runs")),
+                // No total of runs: until December 26, 2026, chat with the word "bed" was saved as a loss.
+                TextDisplay.of("### " + title + "\n" + wins + (wins == 1 ? " win" : " wins")),
                 Separator.createDivider(Separator.Spacing.SMALL),
                 TextDisplay.of(steps + "-# Passed / lost at each step."),
                 buttons);

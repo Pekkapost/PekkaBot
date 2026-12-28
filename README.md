@@ -156,7 +156,7 @@ Files under `src/commands/<feature>/utility/` are support modules — they don't
 
 Every command below works two ways: as a slash command (always), and as `<prefix>name` when a `prefix` is configured — `/hug` and `p!hug` reach the same handler. Type `/` in any channel to browse them.
 
-Each command is one slash command (23 in total). The short names below work only with the prefix, because Discord has no alias concept and would list every one as a separate command in the picker. Names are lowercased on registration; the casing here is display only.
+Each command is one slash command (25 in total). Apart from `/wg` and `/help`, the short names below work only with the prefix, because Discord has no alias concept and would list every one as a separate command in the picker. Names are lowercased on registration; the casing here is display only.
 
 Arguments differ slightly between the two. A slash invocation passes them by name (`/gary name:shion`); a prefix invocation passes the text after the command name, and mentions a user by @-ing them (`p!gary shion`, `p!hug @bob`). Each command takes at most one of each kind, so the two always line up.
 
@@ -164,7 +164,7 @@ Arguments differ slightly between the two. A slash invocation passes them by nam
 
 | Command | Short names | Description |
 |---|---|---|
-| `/whitegate` | `p!wg`, `p!wgmy`, `p!mywg` | See your White Gate results: wins and runs, then how often you passed and lost at each step. Buttons show everyone's results and how to log a run, privately to whoever presses them. |
+| `/whitegate` | `/wg`, `p!wgmy`, `p!mywg` | See your White Gate results: your wins, then how often you passed and lost at each step. Buttons show everyone's results and how to log a run, privately to whoever presses them. |
 | `/whitegaterandom` | `p!randomwg`, `p!wgrandom` | Get a random White Gate route. |
 | `/wgtotal` | `p!totalwg`, `p!wgt` | See everyone's White Gate results added up. |
 
@@ -226,7 +226,7 @@ Times are worked out in JST (Asia/Tokyo), Another Eden's server timezone. Discor
 
 | Command | Short names | Options | Description |
 |---|---|---|---|
-| `/pekka` | `p!help` | — | List every command. |
+| `/pekka` | `/help` | — | List every command. |
 | `/dango` | — | — | Post a dango. |
 | `/tiramisu` | `p!tira` | — | Post a tiramisu. |
 | `/gimmie` | — | — | Gimmie. |
@@ -252,7 +252,7 @@ Owner-only, and registered with default permissions disabled so they don't clutt
 
 | Log line | Meaning |
 |---|---|
-| `Registering 23 slash commands` then `Registered 23 slash commands` | Registration worked. An empty picker is then a client-side cache (Ctrl+R) or the propagation delay below. |
+| `Registering 25 slash commands` then `Registered 25 slash commands` | Registration worked. An empty picker is then a client-side cache (Ctrl+R) or the propagation delay below. |
 | `Registering …` then `Failed to register slash commands` | Discord rejected the call. If it's a permissions error, the guild authorised the bot without the `applications.commands` scope — re-invite with the URL from `/addme` (or `p!addme`). |
 | Neither line | `READY` never reached the dispatcher. The bot is connected but registered nothing. |
 
