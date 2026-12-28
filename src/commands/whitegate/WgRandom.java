@@ -15,7 +15,7 @@ public class WgRandom extends Command {
     public WgRandom() {
         this.name = "WhiteGateRandom";
         this.aliases = new String[]{"RandomWG", "WGRandom"};
-        this.help = "Returns a random white gate";
+        this.help = "Get a random White Gate route";
     }
     @Override
     protected void execute(CommandEvent event) {

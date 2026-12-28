@@ -21,6 +21,7 @@ import org.slf4j.LoggerFactory;
  *               Boat, Door, Element, Balloon, Well, Varuo (+ *F failure columns)
  *   Ad        — Id, CS5, CS10, CS20, Green, Red
  *   Shion     — count
+ *   Undone    — MessageId of each receipt whose Undo was pressed
  * </pre>
  *
  * Higher-level callers go through {@link manager.SQLManager}, which holds
@@ -48,7 +49,8 @@ public class SQL {
                     + "ElementF int default 0, BalloonF int default 0, WellF int default 0)",
             "Ad (Id int primary key, CS5 int default 0, CS10 int default 0, CS20 int default 0, "
                     + "Green int default 0, Red int default 0)",
-            "Shion (count int default 0)"
+            "Shion (count int default 0)",
+            "Undone (MessageId int primary key)"
     };
 
     /** Opens the database, creating missing tables. Throws if it can't be used. */
@@ -93,6 +95,41 @@ public class SQL {
             return true;
         } catch (SQLException e) {
             logger.error("SQLite could not save to {}", table, e);
+            return false;
+        }
+    }
+
+    /**
+     * Takes back what {@link #add} saved for the receipt {@code messageId}.
+     *
+     * A receipt counts once however often this runs, also after a restart, so
+     * a double tap can't subtract twice. Returns false if it couldn't be saved.
+     */
+    public synchronized boolean undo(String messageId, String table, String id, Map<String, Integer> amounts) {
+        String updates = amounts.keySet().stream()
+                .map(column -> column + " = MAX(0, " + column + " - ?)")
+                .collect(Collectors.joining(", "));
+        try {
+            c.setAutoCommit(false);
+            try (PreparedStatement claim = c.prepareStatement("INSERT OR IGNORE INTO Undone (MessageId) VALUES (?)");
+                 PreparedStatement subtract = c.prepareStatement("UPDATE " + table + " SET " + updates + " WHERE Id = ?")) {
+                claim.setString(1, messageId);
+                if (claim.executeUpdate() == 1) {
+                    int index = 1;
+                    for (int amount : amounts.values()) subtract.setInt(index++, amount);
+                    subtract.setString(index, id);
+                    subtract.executeUpdate();
+                }
+                c.commit();
+                return true;
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        } catch (SQLException e) {
+            logger.error("SQLite could not undo a save to {}", table, e);
             return false;
         }
     }

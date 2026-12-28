@@ -1,6 +1,7 @@
 package framework.command;
 
 import net.dv8tion.jda.api.JDA;
+import net.dv8tion.jda.api.components.container.Container;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.MessageEmbed;
@@ -45,6 +46,7 @@ public class CommandEvent {
 
     public void reply(String content) { source.reply(content); }
     public void replyEmbeds(MessageEmbed embed) { source.replyEmbeds(embed); }
+    public void replyBox(Container box) { source.replyBox(box); }
 
     /** Blocks until the reply is sent. Only for callers that shut down straight after. */
     public void replyBlocking(String content) { source.replyBlocking(content); }

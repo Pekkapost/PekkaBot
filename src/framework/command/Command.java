@@ -11,10 +11,9 @@ import net.dv8tion.jda.api.interactions.commands.build.OptionData;
  * {@link manager.EmbedManager#help} when rendering the dynamic help
  * embed, so changing them after construction has no effect.
  *
- * {@code name} and every entry in {@code aliases} are registered with
- * Discord as separate slash commands sharing this handler — the API has no
- * alias concept of its own. Discord lowercases command names, so the
- * casing here is only ever a display detail for the help embed.
+ * {@code name} is registered with Discord as the slash command; the entries
+ * in {@code aliases} work with the prefix only. Discord lowercases command
+ * names, so the casing here is only ever a display detail for the help embed.
  *
  * This file is the trimmed in-tree replacement for the archived
  * jda-utilities {@code com.jagrosh.jdautilities.command.Command} —

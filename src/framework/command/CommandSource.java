@@ -1,6 +1,7 @@
 package framework.command;
 
 import net.dv8tion.jda.api.JDA;
+import net.dv8tion.jda.api.components.container.Container;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.User;
@@ -29,6 +30,8 @@ interface CommandSource {
 
     void reply(String content);
     void replyEmbeds(MessageEmbed embed);
+
+    void replyBox(Container box);
 
     /** Blocks until the reply is sent. Only for callers that shut down straight after. */
     void replyBlocking(String content);

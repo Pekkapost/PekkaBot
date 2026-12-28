@@ -9,7 +9,7 @@ public class AdMy extends Command {
     public AdMy() {
         this.name = "Ad";
         this.aliases = new String[]{"AdMy","MyAd","MyAds","AdsMy"};
-        this.help = "Displays your ad data";
+        this.help = "See your ad results";
     }
     @Override
     protected void execute(CommandEvent event) {

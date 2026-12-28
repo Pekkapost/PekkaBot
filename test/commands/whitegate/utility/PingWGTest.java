@@ -19,6 +19,12 @@ public class PingWGTest {
         }
         if (!PingWG.looksLikeRun(" drawer laek left")) throw new AssertionError("typo gets no reply");
         if (PingWG.looksLikeRun("i'm off to bed")) throw new AssertionError("chat gets a reply");
+        // Undo reads a run back from its text, so it has to come out the same.
+        for (String message : new String[]{"bed", "window lake", "drawer lake left boat well",
+                "drawer lake left boat well win", "drawer lake left boat varuo"}) {
+            String[] run = PingWG.parse(message);
+            check(PingWG.text(run), String.join(" ", run));
+        }
         System.out.println("OK");
     }
 

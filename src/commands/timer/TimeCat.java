@@ -3,17 +3,17 @@ package commands.timer;
 import commands.timer.utility.TimerManager;
 import framework.command.Command;
 import framework.command.CommandEvent;
+import manager.EmbedManager;
 
-import java.time.ZoneId;
 
 public class TimeCat extends Command {
     public TimeCat() {
         this.name = "TimeCat";
         this.aliases = new String[]{"CatTime"};
-        this.help = "Displays the times that cats spawn";
+        this.help = "See when Langelo and Peasuke next appear";
     }
     @Override
     protected void execute(CommandEvent event) {
-        event.reply(TimerManager.checkCat1() + "\n" + TimerManager.checkCat2());
+        EmbedManager.time(event, "Cats", TimerManager.checkCat1() + "\n" + TimerManager.checkCat2());
     }
 }

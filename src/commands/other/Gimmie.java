@@ -6,7 +6,7 @@ import framework.command.CommandEvent;
 public class Gimmie extends Command {
     public Gimmie() {
         this.name = "Gimmie";
-        this.help = "Gimmie";
+        this.help = "Post the Gimmie emote";
     }
     @Override
     protected void execute(CommandEvent event) {

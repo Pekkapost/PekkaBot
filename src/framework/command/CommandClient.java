@@ -34,10 +34,10 @@ import java.util.Set;
  * supported configuration when the MESSAGE_CONTENT intent isn't available
  * — see {@link discord.Discord}.
  *
- * Discord has no alias concept, so a command's {@code name} and every entry
- * in its {@code aliases} are registered as separate slash commands pointing
- * at the same handler. Names are lowercased because Discord rejects
- * anything else.
+ * Only a command's {@code name} becomes a slash command, lowercased because
+ * Discord rejects anything else. Discord has no alias concept, so registering
+ * {@code aliases} too would list the same command several times in the picker;
+ * they work with the prefix only.
  *
  * The {@code commandList} field is kept separate from the name-keyed
  * {@code commands} map so the help embed can iterate commands
@@ -95,9 +95,10 @@ public class CommandClient extends ListenerAdapter {
      */
     List<SlashCommandData> payload() {
         List<SlashCommandData> payload = new ArrayList<>();
-        for (Map.Entry<String, Command> entry : commands.entrySet()) {
-            Command cmd = entry.getValue();
-            SlashCommandData data = Commands.slash(entry.getKey(), description(cmd))
+        for (Command cmd : commandList) {
+            // Lost its name to another command, and one duplicate makes Discord refuse them all.
+            if (commands.get(cmd.name.toLowerCase()) != cmd) continue;
+            SlashCommandData data = Commands.slash(cmd.name.toLowerCase(), description(cmd))
                     // The bot only ever operated in guilds — the old dispatcher
                     // dropped non-guild messages outright, and commands reach for
                     // getGuild() freely, which is null in a DM.

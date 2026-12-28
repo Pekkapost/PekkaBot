@@ -9,10 +9,10 @@ public class WgMy extends Command {
     public WgMy() {
         this.name = "WhiteGate";
         this.aliases = new String[]{"WG","WGMy","MyWG"};
-        this.help = "Displays your white gate data";
+        this.help = "See your White Gate results";
     }
     @Override
     protected void execute(CommandEvent event) {
-        EmbedManager.whiteGate(event,event.getAuthor(), SQLManager.getWhiteGate(event.getAuthor().getId()));
+        event.replyBox(EmbedManager.whiteGate(event.getAuthor(), SQLManager.getWhiteGate(event.getAuthor().getId())));
     }
 }

@@ -12,9 +12,9 @@ import net.dv8tion.jda.api.interactions.commands.build.OptionData;
 abstract class ActionCommand extends Command {
     private final String gifUrl;
 
-    ActionCommand(String name, String gifUrl) {
+    ActionCommand(String name, String help, String gifUrl) {
         this.name = name;
-        this.help = name + "s";
+        this.help = help;
         this.gifUrl = gifUrl;
         this.options = new OptionData[]{
                 new OptionData(OptionType.USER, "user", "Who to " + name.toLowerCase(), false)
@@ -25,6 +25,6 @@ abstract class ActionCommand extends Command {
     protected void execute(CommandEvent event) {
         User target = event.getUser("user");
         String recipient = target == null ? event.getAuthor().getId() : target.getId();
-        EmbedManager.action(event, event.getAuthor(), gifUrl, "*" + help + "* <@" + recipient + "> ");
+        EmbedManager.action(event, event.getAuthor(), gifUrl, "*" + name + "s* <@" + recipient + "> ");
     }
 }

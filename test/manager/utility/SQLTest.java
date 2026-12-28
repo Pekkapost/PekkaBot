@@ -29,9 +29,19 @@ public class SQLTest {
         check(!sql.add("Ad", member, Map.of("CS5", 1, "NoSuchColumn", 1)));
         check(sql.getAd(member)[0] == 3);
 
+        // Undo subtracts once per receipt, also after a restart, and never goes below zero.
+        check(sql.undo("1", "Ad", member, Map.of("CS5", 1, "Red", 1)));
+        check(sql.undo("1", "Ad", member, Map.of("CS5", 1, "Red", 1)));
+        check(Arrays.equals(sql.getAd(member), new int[]{2, 0, 0, 1, 3}));
+        check(sql.undo("2", "Ad", member, Map.of("Green", 5)) && sql.getAd(member)[3] == 0);
+        // One that couldn't be saved can be tried again.
+        check(!sql.undo("3", "Ad", member, Map.of("NoSuchColumn", 1)));
+        check(sql.undo("3", "Ad", member, Map.of("Red", 1)) && sql.getAd(member)[4] == 2);
+
         // Opening it again keeps what is there.
         sql.close();
         sql = new SQL(file.getPath());
+        check(sql.undo("1", "Ad", member, Map.of("CS5", 1)) && sql.getAd(member)[0] == 2);
         check(sql.getPoints(member) == 10 && sql.updateShion() == 3);
         sql.close();
 

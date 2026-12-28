@@ -20,7 +20,7 @@ public class Pekka extends Command {
     public Pekka() {
         this.name = "Pekka";
         this.aliases = new String[]{"Help"};
-        this.help = "Lists every command";
+        this.help = "See every command";
         this.hidden = true;
     }
 

@@ -12,7 +12,7 @@ public class Admin extends Command {
 
     public Admin() {
         this.name = "Admin";
-        this.help = "Reports the bot's message-history permission here";
+        this.help = "Check if the bot can read message history here";
         this.ownerCommand = true;
         this.hidden = true;
     }

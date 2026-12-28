@@ -1,12 +1,10 @@
 package commands.ad.utility;
 
-import manager.SQLManager;
-
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Parses an ad-result shorthand string and persists it to the Ad table.
+ * Parses an ad-result shorthand string into columns of the Ad table.
  *
  * The body is a stream of shorthand, with or without spaces between:
  * <ul>
@@ -30,10 +28,9 @@ public class PingAd {
         return message.replaceAll("[0\\s]", "");
     }
 
-    /** Records the ads from {@link #parse} and returns them as text; null if they couldn't be saved. */
-    public static String check(String id, String ads) {
-        Map<String, Integer> amounts = new HashMap<>();
-        StringBuilder output = new StringBuilder();
+    /** The columns of the ads from {@link #parse}, each with how many to add to it. */
+    public static Map<String, Integer> amounts(String ads) {
+        Map<String, Integer> amounts = new LinkedHashMap<>();
         for (char c : ads.toCharArray()) {
             String column = switch (c) {
                 case '5' -> "CS5";
@@ -43,12 +40,7 @@ public class PingAd {
                 default -> "Red";
             };
             amounts.merge(column, 1, Integer::sum);
-            output.append(switch (c) {
-                case '1' -> "10";
-                case '2' -> "20";
-                default -> String.valueOf(c).toUpperCase();
-            }).append(" ");
         }
-        return SQLManager.updateAd(id, amounts) ? output.toString() : null;
+        return amounts;
     }
 }

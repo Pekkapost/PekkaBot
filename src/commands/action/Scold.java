@@ -4,6 +4,6 @@ import util.Resources;
 
 public class Scold extends ActionCommand {
     public Scold() {
-        super("Scold", Resources.scold);
+        super("Scold", "Scold someone, or get scolded", Resources.scold);
     }
 }

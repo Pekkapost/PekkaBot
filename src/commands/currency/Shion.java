@@ -8,7 +8,7 @@ import framework.command.CommandEvent;
 public class Shion extends Command {
     public Shion() {
         this.name = "shion";
-        this.help = "Shions";
+        this.help = "Add one to the Shion counter";
     }
     @Override
     protected void execute(CommandEvent event) {

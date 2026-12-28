@@ -11,7 +11,7 @@ import net.dv8tion.jda.api.interactions.commands.build.OptionData;
 public class Unseen extends Command {
     public Unseen() {
         this.name = "Unseen";
-        this.help = "Displays a Unseen";
+        this.help = "Post an Unseen picture, random or by name";
         this.options = new OptionData[]{
                 new OptionData(OptionType.STRING, "name", "Character name, or leave blank for a random one", false)
         };

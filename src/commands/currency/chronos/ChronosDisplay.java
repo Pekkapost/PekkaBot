@@ -9,7 +9,7 @@ public class ChronosDisplay extends Command {
     public ChronosDisplay() {
         this.name = "ChronosDisplay";
         this.aliases = new String[]{"Chronos","MyChronos"};
-        this.help = "Displays your <:ChronosStone:719806042606665738> data";
+        this.help = "See how many <:ChronosStone:719806042606665738> you have";
     }
     @Override
     protected void execute(CommandEvent event) {

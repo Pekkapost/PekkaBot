@@ -1,6 +1,7 @@
 package framework.command;
 
 import net.dv8tion.jda.api.JDA;
+import net.dv8tion.jda.api.components.container.Container;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.User;
@@ -30,6 +31,7 @@ class InteractionSource implements CommandSource {
 
     @Override public void reply(String content) { event.getHook().sendMessage(content).queue(); }
     @Override public void replyEmbeds(MessageEmbed embed) { event.getHook().sendMessageEmbeds(embed).queue(); }
+    @Override public void replyBox(Container box) { event.getHook().sendMessageComponents(box).useComponentsV2().queue(); }
     @Override public void replyBlocking(String content) { event.getHook().sendMessage(content).complete(); }
 
     @Override

@@ -9,10 +9,10 @@ public class WgTotal extends Command {
     public WgTotal() {
         this.name = "WGTotal";
         this.aliases = new String[]{"TotalWG","WGT"};
-        this.help = "Displays total white gate data";
+        this.help = "See everyone's White Gate results";
     }
     @Override
     protected void execute(CommandEvent event) {
-        EmbedManager.whiteGate(event,event.getSelfMember().getUser(),SQLManager.getTotalWhiteGate());
+        event.replyBox(EmbedManager.whiteGateTotal(SQLManager.getTotalWhiteGate()));
     }
 }

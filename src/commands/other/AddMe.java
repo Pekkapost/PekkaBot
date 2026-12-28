@@ -7,7 +7,7 @@ import framework.command.CommandEvent;
 public class AddMe extends Command {
     public AddMe() {
         this.name = "AddMe";
-        this.help = "Sends a link to add the bot";
+        this.help = "Get a link to add the bot to a server";
     }
     @Override
     protected void execute(CommandEvent event) {

@@ -35,6 +35,11 @@ public class SQLManager {
     public static int[] getTotalAd()                     { return sql.getAdTotal(); }
     public static boolean updateAd(String id, Map<String, Integer> amounts) { return sql.add("Ad", id, amounts); }
 
+    /** Takes back one receipt from the WhiteGate or Ad table, at most once. */
+    public static boolean undo(String messageId, String table, String id, Map<String, Integer> amounts) {
+        return sql.undo(messageId, table, id, amounts);
+    }
+
     // --- Shion ---
     public static int updateShion() { return sql.updateShion(); }
 

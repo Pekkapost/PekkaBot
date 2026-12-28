@@ -9,7 +9,7 @@ public class AdTotal extends Command {
     public AdTotal() {
         this.name = "ADTotal";
         this.aliases = new String[]{"TotalAd","ADT","ADsTotal","TotalAds"};
-        this.help = "Displays total ad data";
+        this.help = "See everyone's ad results";
     }
     @Override
     protected void execute(CommandEvent event) {
