@@ -1,7 +1,8 @@
 package commands.timer.utility;
 
+import net.dv8tion.jda.api.utils.TimeFormat;
+
 import java.time.DayOfWeek;
-import java.time.Duration;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
@@ -19,7 +20,8 @@ import java.util.Set;
  *   <li>Langelo (cat 1): every day, 12:00 to 18:00</li>
  *   <li>Peasuke (cat 2): Monday, Wednesday and Friday, 19:00 to 24:00</li>
  * </ul>
- * Output is formatted as "h:mm" relative to the next event.
+ * Output uses Discord timestamps: each reader sees a countdown that keeps
+ * itself current, and the moment in their own time zone.
  */
 public class TimerManager {
     private static final ZoneId JST = ZoneId.of("Asia/Tokyo");
@@ -33,7 +35,7 @@ public class TimerManager {
 
     static String checkTime(ZonedDateTime now) {
         ZonedDateTime reset = now.truncatedTo(ChronoUnit.DAYS).plusHours((now.getHour() / 6 + 1) * 6);
-        return "There is `" + timeLeft(now, reset) + "` until the next ticket reset";
+        return "Next reset " + live(reset);
     }
 
     static String checkCat1(ZonedDateTime now) { return checkCat(now, "Langelo", EVERY_DAY, 12, 18); }
@@ -47,13 +49,12 @@ public class TimerManager {
         }
         ZonedDateTime arrives = day.plusHours(arriveHour);
         if (now.isBefore(arrives)) {
-            return "There is `" + timeLeft(now, arrives) + "` left until " + cat + " arrives";
+            return "**" + cat + "** arrives " + live(arrives);
         }
-        return "Now! There is `" + timeLeft(now, day.plusHours(leaveHour)) + "` left until " + cat + " leaves";
+        return "**" + cat + "** is here now and leaves " + live(day.plusHours(leaveHour));
     }
 
-    private static String timeLeft(ZonedDateTime now, ZonedDateTime then) {
-        Duration left = Duration.between(now.truncatedTo(ChronoUnit.MINUTES), then);
-        return String.format("%d:%02d", left.toHours(), left.toMinutesPart());
+    private static String live(ZonedDateTime moment) {
+        return TimeFormat.RELATIVE.format(moment) + "\n-# " + TimeFormat.DATE_TIME_SHORT.format(moment);
     }
 }

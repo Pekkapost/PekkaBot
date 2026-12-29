@@ -96,9 +96,10 @@ java -jar PekkaBot.jar
 | [src/util/Resources.java](src/util/Resources.java) | Tracked-in-git string content the bot ships with: invite URL, action GIFs, image URLs. |
 | [src/discord/Discord.java](src/discord/Discord.java) | Builds the JDA client, auto-loads every command via `CommandLoader`, and wires up the message listener. |
 | [src/discord/GuildMessageRespond.java](src/discord/GuildMessageRespond.java) | Non-command message listener: awards Chronos Stones per message, and parses white gate / ad reports out of messages that @-mention the bot. |
+| [src/discord/ButtonRespond.java](src/discord/ButtonRespond.java) | Answers the buttons under White Gate stats and the Undo button under saved runs and ads. |
 | [src/framework/command/](src/framework/command/) | Drop-in replacement for the archived jda-utilities library. Provides `Command`, `CommandEvent`, `CommandClient`, `CommandClientBuilder`; registers slash commands and dispatches both slash and prefix invocations. |
 | [src/framework/command/CommandSource.java](src/framework/command/CommandSource.java) | The seam that lets one `execute` body serve both invocation styles — implemented by `MessageSource` (prefix) and `InteractionSource` (slash). |
-| [src/manager/EmbedManager.java](src/manager/EmbedManager.java) | Helpers for building Discord embeds, including the dynamically-generated help embed. |
+| [src/manager/EmbedManager.java](src/manager/EmbedManager.java) | Builders for the bot's embeds and its boxes with buttons, including the dynamically-generated help embed. |
 | [src/manager/SQLManager.java](src/manager/SQLManager.java) | Application-level wrappers around `utility/SQL.java`. |
 | [src/manager/utility/SQL.java](src/manager/utility/SQL.java) | Raw SQLite access — connection, schema, and per-table queries. |
 | [src/util/CommandLoader.java](src/util/CommandLoader.java) | Reflection-based command discovery — walks the `commands` package and instantiates every concrete `Command` subclass. |
@@ -155,17 +156,17 @@ Files under `src/commands/<feature>/utility/` are support modules — they don't
 
 Every command below works two ways: as a slash command (always), and as `<prefix>name` when a `prefix` is configured — `/hug` and `p!hug` reach the same handler. Type `/` in any channel to browse them.
 
-Discord has no alias concept, so each alias is registered as its own slash command sharing the same handler (46 registrations in total, against Discord's cap of 100). Names are lowercased on registration; the casing here is display only.
+Each command is one slash command (25 in total). Apart from `/wg` and `/help`, the short names below work only with the prefix, because Discord has no alias concept and would list every one as a separate command in the picker. Names are lowercased on registration; the casing here is display only.
 
 Arguments differ slightly between the two. A slash invocation passes them by name (`/gary name:shion`); a prefix invocation passes the text after the command name, and mentions a user by @-ing them (`p!gary shion`, `p!hug @bob`). Each command takes at most one of each kind, so the two always line up.
 
 ### **White Gate**
 
-| Command | Aliases | Description |
+| Command | Short names | Description |
 |---|---|---|
-| `/whitegate` | `/wg`, `/wgmy`, `/mywg` | Display your white gate data. |
-| `/whitegaterandom` | `/randomwg`, `/wgrandom` | Return a random white gate. |
-| `/wgtotal` | `/totalwg`, `/wgt` | Display total white gate data across all users. |
+| `/whitegate` | `/wg`, `p!wgmy`, `p!mywg` | See your White Gate results: your wins, then how often you passed and lost at each step. Buttons show everyone's results and how to log a run, privately to whoever presses them. |
+| `/whitegaterandom` | `p!randomwg`, `p!wgrandom` | Get a random White Gate route. |
+| `/wgtotal` | `p!totalwg`, `p!wgt` | See everyone's White Gate results added up. |
 
 White gate *results* aren't logged with a command — @-mention the bot with the run instead:
 
@@ -175,14 +176,14 @@ White gate *results* aren't logged with a command — @-mention the bot with the
 
 Use one word per step, in any order, and nothing else. Stop at the step where the run was lost (`drawer lake` is a loss at the lake). At the last step, add `win` (or `won`) if you won. Anything else, like "off to bed", isn't recorded; a message that starts like a run but can't be read gets a "Not saved" reply.
 
-The bot reacts and echoes back what it recorded. This still works without the Message Content Intent because Discord delivers message content when the app is mentioned (see [Limitations](#limitations)).
+The bot reacts and replies with what it saved, step by step. **Undo** on that reply takes it out of the stats again. Only the member who logged it can press it, and it counts once. This still works without the Message Content Intent because Discord delivers message content when the app is mentioned (see [Limitations](#limitations)).
 
 ### **Ads**
 
-| Command | Aliases | Description |
+| Command | Short names | Description |
 |---|---|---|
-| `/ad` | `/admy`, `/myad`, `/myads`, `/adsmy` | Display your ad data. |
-| `/adtotal` | `/totalad`, `/adt`, `/adstotal`, `/totalads` | Display total ad data across all users. |
+| `/ad` | `p!admy`, `p!myad`, `p!myads`, `p!adsmy` | See your ad results. |
+| `/adtotal` | `p!totalad`, `p!adt`, `p!adstotal`, `p!totalads` | See everyone's ad results. |
 
 Ad results are logged by @-mentioning the bot with the shorthand — `5`/`1`/`2` for the Chronos Stone tiers, `g`/`r` for key drops. `10` and `20` work too, and one message can hold up to 20 ads:
 
@@ -190,22 +191,24 @@ Ad results are logged by @-mentioning the bot with the shorthand — `5`/`1`/`2`
 @PekkaBot 5 5 1 g 2 r
 ```
 
+The reply counts what was saved and has the same **Undo** button.
+
 ### **Currency**
 
-| Command | Aliases | Description |
+| Command | Short names | Description |
 |---|---|---|
-| `/chronosdisplay` | `/chronos`, `/mychronos` | Display your Chronos Stone balance. |
+| `/chronosdisplay` | `p!chronos`, `p!mychronos` | See how many Chronos Stones you have. |
 
 Chronos Stones accrue automatically — 5 per message sent in a guild.
 
 ### **Timer**
 
-| Command | Aliases | Description |
+| Command | Short names | Description |
 |---|---|---|
-| `/time` | `/timereset`, `/resettime` | Display the next reset time. |
-| `/timecat` | `/cattime` | Display the times that cats spawn. |
+| `/time` | `p!timereset`, `p!resettime` | See when the next ticket reset is. |
+| `/timecat` | `p!cattime` | See when Langelo and Peasuke next appear. |
 
-Times use JST (Asia/Tokyo) — Another Eden's server timezone.
+Times are worked out in JST (Asia/Tokyo), Another Eden's server timezone. Discord shows each reader a live countdown and the moment in their own time zone.
 
 ### **Actions**
 
@@ -221,11 +224,11 @@ Times use JST (Asia/Tokyo) — Another Eden's server timezone.
 
 ### **Other**
 
-| Command | Aliases | Options | Description |
+| Command | Short names | Options | Description |
 |---|---|---|---|
 | `/pekka` | `/help` | — | List every command. |
 | `/dango` | — | — | Post a dango. |
-| `/tiramisu` | `/tira` | — | Post a tiramisu. |
+| `/tiramisu` | `p!tira` | — | Post a tiramisu. |
 | `/gimmie` | — | — | Gimmie. |
 | `/gary` | — | `name` | Post a Gary (Gariyu AS). |
 | `/unseen` | — | `name` | Post an Unseen. |
@@ -238,9 +241,9 @@ Times use JST (Asia/Tokyo) — Another Eden's server timezone.
 
 Owner-only, and registered with default permissions disabled so they don't clutter the picker for regular members.
 
-| Command | Aliases | Description |
+| Command | Short names | Description |
 |---|---|---|
-| `/exit` | `/shutdown` | Shut down the bot. |
+| `/exit` | `p!shutdown` | Shut down the bot. |
 | `/admin` | — | Report whether the bot has MESSAGE_HISTORY in the current channel. |
 
 ## Troubleshooting
@@ -249,13 +252,13 @@ Owner-only, and registered with default permissions disabled so they don't clutt
 
 | Log line | Meaning |
 |---|---|
-| `Registering 46 slash commands` then `Registered 46 slash commands` | Registration worked. An empty picker is then a client-side cache (Ctrl+R) or the propagation delay below. |
+| `Registering 25 slash commands` then `Registered 25 slash commands` | Registration worked. An empty picker is then a client-side cache (Ctrl+R) or the propagation delay below. |
 | `Registering …` then `Failed to register slash commands` | Discord rejected the call. If it's a permissions error, the guild authorised the bot without the `applications.commands` scope — re-invite with the URL from `/addme` (or `p!addme`). |
 | Neither line | `READY` never reached the dispatcher. The bot is connected but registered nothing. |
 
 Re-inviting does **not** kick the bot or reset its data — it re-authorises the same app in the same guild with the added scope.
 
-**Some commands are missing for regular members.** `/exit`, `/shutdown` and `/admin` are registered with default permissions disabled, so only members with Administrator see them. That's deliberate. Grant them per-role under *Server Settings → Integrations → PekkaBot* if you want; the owner-id check still applies on invocation.
+**Some commands are missing for regular members.** `/exit` and `/admin` are registered with default permissions disabled, so only members with Administrator see them. That's deliberate. Grant them per-role under *Server Settings → Integrations → PekkaBot* if you want; the owner-id check still applies on invocation.
 
 ## Limitations
 
@@ -263,7 +266,7 @@ Re-inviting does **not** kick the bot or reset its data — it re-authorises the
 - **Prefix commands depend on a privileged intent.** They need `MESSAGE_CONTENT`, which is self-serve only below 100 servers; past that the app must be verified and approved, and Discord commonly declines "so I can have prefix commands" as a rationale. The slash path has no such dependency, which is why it stays wired up even when a prefix is set — if the intent is ever lost, blanking `prefix` leaves the bot fully working.
 - **Stat logging always works via @-mention**, in both configurations. Discord delivers message content when the app is mentioned regardless of intent, which is the shape the white gate / ad reporting already used.
 - **One argument of each kind per command.** A prefix invocation carries one blob of text and a mention list, so it can fill at most one `STRING` option and one `USER` option. A command needing two of the same kind has to parse the text itself, or be slash-only.
-- **Aliases cost registrations.** Every alias is a separate slash command; 46 of Discord's 100-command budget are in use.
+- **Undo covers new replies only.** A run or ad logged before the button existed can't be taken back with it. Pressed receipts are remembered in the `Undone` table, so one never counts twice.
 - The fishing and gacha sub-features have been removed from earlier versions; no schema migration was needed because their tables were never live in this branch.
 
 [`DESIGN.md`](DESIGN.md) §11 covers the SQLite contract: the tmp + rename atomic-write pattern common to JSON state files deliberately does **not** apply to [`data/PekkaBot.db`](data/) — SQLite's WAL already provides stronger crash semantics than tmp + rename, and overwriting a SQLite file via rename would corrupt the journal. See the class Javadoc in [`src/manager/utility/SQL.java`](src/manager/utility/SQL.java) for the reasoning.

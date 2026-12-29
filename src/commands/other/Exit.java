@@ -8,7 +8,7 @@ public class Exit extends Command {
     public Exit() {
         this.name = "Exit";
         this.aliases = new String[]{"Shutdown"};
-        this.help = "Shuts the bot down";
+        this.help = "Shut the bot down";
         this.ownerCommand = true;
         this.hidden = true;
     }

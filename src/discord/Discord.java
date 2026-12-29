@@ -72,6 +72,7 @@ public class Discord {
                     // bot connects normally and silently has no commands.
                     .addEventListeners(
                             new GuildMessageRespond(),
+                            new ButtonRespond(),
                             client)
                     .build();
         } catch (Exception e) {

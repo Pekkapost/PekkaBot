@@ -1,14 +1,13 @@
 package commands.whitegate.utility;
 
-import manager.SQLManager;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.emoji.Emoji;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Parses a White Gate result message posted by @-mentioning the bot.
@@ -86,16 +85,18 @@ public class PingWG {
         return Arrays.copyOf(path, depth);
     }
 
-    /** Records a run from {@link #parse} and returns it, last layer first; null if it couldn't be saved. */
-    public static String check(MessageReceivedEvent event, String id, String[] run) {
-        Map<String, Integer> amounts = new HashMap<>();
-        StringBuilder output = new StringBuilder();
-        for (int i = run.length - 1; i >= 0; i--) {
-            amounts.put(run[i], 1);
-            output.append(run[i]).append(" ");
-        }
-        if (!SQLManager.updateWhiteGate(id, amounts)) return null;
-        if (run.length == 1) addEmote(event);
-        return output.toString();
+    /** The columns of a run from {@link #parse}, each with the one to add to it. */
+    public static Map<String, Integer> amounts(String[] run) {
+        return Arrays.stream(run).collect(Collectors.toMap(column -> column, column -> 1));
+    }
+
+    public static boolean isWin(String[] run) {
+        return !run[run.length - 1].endsWith("F");
+    }
+
+    /** The run as a message that {@link #parse} reads back the same way. */
+    public static String text(String[] run) {
+        String text = String.join(" ", run);
+        return isWin(run) ? text + (text.endsWith("varuo") ? "" : " win") : text.substring(0, text.length() - 1);
     }
 }

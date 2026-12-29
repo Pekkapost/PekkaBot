@@ -4,6 +4,6 @@ import util.Resources;
 
 public class Pat extends ActionCommand {
     public Pat() {
-        super("Pat", Resources.pat);
+        super("Pat", "Pat someone, or get a pat", Resources.pat);
     }
 }

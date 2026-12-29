@@ -7,7 +7,7 @@ import framework.command.CommandEvent;
 public class Dango extends Command {
     public Dango() {
         this.name = "Dango";
-        this.help = "Displays a dango";
+        this.help = "Post a little dango";
     }
     @Override
     protected void execute(CommandEvent event) {

@@ -1,6 +1,7 @@
 package discord;
 
 import config.BotConstants;
+import manager.EmbedManager;
 import manager.SQLManager;
 import commands.whitegate.utility.PingWG;
 import commands.ad.utility.PingAd;
@@ -20,8 +21,8 @@ import net.dv8tion.jda.api.hooks.ListenerAdapter;
  * 1. Activity tracking — every non-command guild message increments the
  *    sender's Chronos Stone count via {@link SQLManager#updatePoints}.
  * 2. Stat ingestion — when the bot is @-mentioned, the message body is
- *    parsed for white-gate or ad data and persisted through {@link PingWG}
- *    / {@link PingAd}.
+ *    parsed for white-gate or ad data by {@link PingWG} / {@link PingAd},
+ *    saved, and answered with a receipt that {@link ButtonRespond} can undo.
  *
  * Whether the body is readable at all depends on configuration. With a
  * prefix set the bot holds MESSAGE_CONTENT and everything is legible; with
@@ -67,16 +68,17 @@ public class GuildMessageRespond extends ListenerAdapter {
         String[] run = PingWG.parse(message);
         String ads = PingAd.parse(message);
         if (run != null) {
-            String output = PingWG.check(event, event.getAuthor().getId(), run);
-            if (output == null) {
+            if (!SQLManager.updateWhiteGate(event.getAuthor().getId(), PingWG.amounts(run))) {
                 event.getChannel().sendMessage(SAVE_FAILED).queue();
                 return;
             }
+            if (run.length == 1) PingWG.addEmote(event);
             if (event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_ADD_REACTION) &&
                     event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_EXT_EMOJI)) {
                 event.getMessage().addReaction(Emoji.fromCustom("ShibaHeart", 666864728110530591L, false)).queue();
             }
-            event.getChannel().sendMessage("Received(in reverse): " + output).queue();
+            event.getChannel().sendMessageComponents(EmbedManager.runSaved(event.getAuthor().getId(), run))
+                    .useComponentsV2().queue();
         } else if (PingWG.looksLikeRun(message)) {
             event.getChannel().sendMessage("Not saved: I couldn't read that White Gate run. "
                     + "Use one word per step, like `drawer lake left boat well win`.").queue();
@@ -84,8 +86,7 @@ public class GuildMessageRespond extends ListenerAdapter {
             event.getChannel().sendMessage("Not saved: that's " + ads.length() + " ads, and I take up to "
                     + PingAd.MAX_ADS + " per message.").queue();
         } else if (ads != null) {
-            String output = PingAd.check(event.getAuthor().getId(), ads);
-            if (output == null) {
+            if (!SQLManager.updateAd(event.getAuthor().getId(), PingAd.amounts(ads))) {
                 event.getChannel().sendMessage(SAVE_FAILED).queue();
                 return;
             }
@@ -93,7 +94,8 @@ public class GuildMessageRespond extends ListenerAdapter {
                     event.getGuild().getSelfMember().hasPermission(Permission.MESSAGE_EXT_EMOJI)) {
                 event.getMessage().addReaction(Emoji.fromCustom("KleeHugBomb", 783883423054823434L, false)).queue();
             }
-            event.getChannel().sendMessage("Received: " + output).queue();
+            event.getChannel().sendMessageComponents(EmbedManager.adsSaved(event.getAuthor().getId(), ads))
+                    .useComponentsV2().queue();
         }
     }
 }

@@ -4,6 +4,6 @@ import util.Resources;
 
 public class Slap extends ActionCommand {
     public Slap() {
-        super("Slap", Resources.slap);
+        super("Slap", "Slap someone, or get slapped", Resources.slap);
     }
 }

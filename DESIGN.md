@@ -15,7 +15,7 @@ PekkaBot/
 ├── DESIGN.md
 ├── META-INF/MANIFEST.MF      # Main-Class points at Connection
 ├── src/                      # Library code; never run directly
-│   ├── discord/              # JDA setup, message listener
+│   ├── discord/              # JDA setup, message and button listeners
 │   ├── framework/            # In-tree replacement for archived jda-utilities
 │   │   └── command/          # Command base class, dual dispatcher, CommandEvent + sources
 │   ├── commands/             # Bot commands, grouped by feature
@@ -239,9 +239,10 @@ The fork lives behind [`CommandSource`](src/framework/command/CommandSource.java
 
 - **Options are named only on the slash path.** A prefix invocation has one blob of text and a mention list, so `MessageSource` maps the text to the first `STRING` option and the first mention to the first `USER` option. Declaring two options of the same type means the second is unreachable by prefix; either parse the text by hand or make the command slash-only. The text is passed through verbatim, so a `STRING` option can contain mention markup when a `USER` option is declared alongside it.
 - **Registration happens on `READY`**, globally rather than per-guild: the bot ships a public invite URL, so it isn't single-guild. The cost is Discord's propagation delay on changes.
-- **Discord has no aliases.** A command's `name` and each entry in `aliases` are registered as separate slash commands sharing one handler. Names are lowercased because Discord rejects any other casing. Budget accordingly — the cap is 100 registrations and the bot currently uses 46.
+- **Discord has no aliases.** Only a command's `name` is registered as a slash command, lowercased because Discord rejects any other casing. Entries in `aliases` work with the prefix only, because registering them all would list one command several times in the picker. The few that members know best are also in `slashAliases` (`/help` and `/wg`).
 - **`help` doubles as the Discord-facing description**, which must be 1–100 characters. `CommandClient.description` strips custom-emoji markup (it renders as raw `<:Name:id>` in the picker), falls back to the command name when `help` is blank, and clamps the length. Keep the emoji in `help` — the help *embed* renders it properly.
-- **Slash dispatch defers before executing.** `deferReply()` turns Discord's 3-second interaction deadline into 15 minutes. The corollary is that **every command must produce output**, or the slash caller is left staring at "thinking…" forever. Reply through `CommandEvent.reply(...)` / `replyEmbeds(...)`, never by sending to the channel — a channel send posts the message but never resolves the interaction.
+- **Slash dispatch defers before executing.** `deferReply()` turns Discord's 3-second interaction deadline into 15 minutes. The corollary is that **every command must produce output**, or the slash caller is left staring at "thinking…" forever. Reply through `CommandEvent.reply(...)` / `replyEmbeds(...)` / `replyBox(...)`, never by sending to the channel — a channel send posts the message but never resolves the interaction.
+- **Button ids hold everything a press needs**, so buttons keep working after a restart. [`ButtonRespond`](src/discord/ButtonRespond.java) reads them; changing an id's format breaks the buttons on messages already posted. Anything that ends up in SQL is read back through the parsers, never taken from the id.
 - **Commands are guild-only** (`InteractionContextType.GUILD` on the slash path, an `isFromGuild` check on the message path), keeping `getGuild()` non-null.
 - **Owner-only commands** also set `DefaultMemberPermissions.DISABLED` so they stay out of most members' pickers. That's presentation; the owner-id check in the dispatcher is the actual gate. A refused slash invocation answers ephemerally because an interaction is waiting; a refused prefix invocation stays silent, so a mistyped command doesn't advertise that an owner command exists.
 

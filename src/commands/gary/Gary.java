@@ -11,7 +11,7 @@ import net.dv8tion.jda.api.interactions.commands.build.OptionData;
 public class Gary extends Command {
     public Gary() {
         this.name = "Gary";
-        this.help = "Displays a Gary";
+        this.help = "Post a Gary picture, random or by name";
         this.options = new OptionData[]{
                 new OptionData(OptionType.STRING, "name", "Character name, or leave blank for a random one", false)
         };

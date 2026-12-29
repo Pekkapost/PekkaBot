@@ -11,7 +11,7 @@ import java.util.Random;
 public class Tiramisu extends Command {
     public Tiramisu() {
         this.name = "Tiramisu";
-        this.help = "Displays a Tiramisu";
+        this.help = "Post a random Tiramisu picture";
         this.aliases = new String[]{"Tira"};
     }
     @Override
